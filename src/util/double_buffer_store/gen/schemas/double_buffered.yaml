@@ -1,0 +1,13 @@
+---
+# This schema describes the yaml format for a double buffered store.
+type: map
+mapping:
+  # Description of the store.
+  description:
+    type: str
+    required: False
+  # The packed type to store, such as My_Record.T. Every bit pattern of the type must be
+  # a valid value, as in a packed record of unsigned integers.
+  type:
+    type: str
+    required: True

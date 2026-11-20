@@ -1,0 +1,3 @@
+---
+description: A representative double buffered store over a packed record, the shape that components store. It exists so that GNATprove analyzes an instance of the generic Double_Buffer_Store package, since GNATprove analyzes generics only at their instantiation points.
+type: Packed_U32.T

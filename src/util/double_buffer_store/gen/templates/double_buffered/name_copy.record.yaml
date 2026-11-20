@@ -1,0 +1,15 @@
+---
+description: One copy of the {{ name }} double buffered store as it sits in memory.
+fields:
+  - name: Crc
+    description: The CRC-16 over the save time and the data. It is complemented to invalidate the copy.
+    type: Crc_16.Crc_16_Type
+    format: U16
+    skip_validation: True
+    byte_image: True
+  - name: Save_Time
+    description: The time the copy was saved.
+    type: Sys_Time.T
+  - name: Data
+    description: The stored value.
+    type: {{ type }}

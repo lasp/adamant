@@ -1,4 +1,5 @@
 with Crc_16;
+with Double_Buffer_Store_Types; use Double_Buffer_Store_Types;
 with Sys_Time;
 
 -- A store for a record that must survive a reboot, such as counters kept in MRAM.
@@ -8,17 +9,26 @@ with Sys_Time;
 -- last, so a reboot in the middle of a save leaves the other copy intact. Restore
 -- returns the newest valid copy.
 --
--- To use it, instantiate the generic on the record type, declare two Persistent_Copy
--- objects over the persistent memory, and hand access values to them to Init once at
--- boot. That memory must be uncached, or writes must otherwise reach it in program
--- order, for CRC last to protect a save.
+-- The two copies are one object of a packed type, which a double buffered model
+-- generates together with an instantiation of this package. Declare an object of that
+-- type over the persistent memory and hand an access to it to Init once at boot. That
+-- memory must be uncached, or writes must otherwise reach it in program order, for
+-- CRC last to protect a save.
 generic
    -- Every bit pattern of T must be a valid value, as in a packed record of unsigned
    -- integers. The CRC is computed over an unchecked conversion of T, and GNATprove
    -- rejects the instantiation otherwise. GNATprove cannot check a generic instantiated
-   -- as a library unit, so instantiate inside a package, or prove a nested twin the way
-   -- Double_Buffer_Store_Prover does.
+   -- as a library unit, so instantiate inside a package.
    type T is private;
+   -- Both copies of the store as they sit in memory:
+   type Buffer_T is limited private;
+   type Buffer_Access is access all Buffer_T;
+   -- Read one copy out of the buffer:
+   with procedure Read_Copy (Buffer : in Buffer_T; Copy : in Copy_Type; Crc : out Crc_16.Crc_16_Type; Save_Time : out Sys_Time.T; Data : out T);
+   -- Write the save time and data of one copy, leaving its CRC alone:
+   with procedure Write_Payload (Buffer : in out Buffer_T; Copy : in Copy_Type; Save_Time : in Sys_Time.T; Data : in T);
+   -- Write the CRC of one copy, leaving its save time and data alone:
+   with procedure Write_Crc (Buffer : in out Buffer_T; Copy : in Copy_Type; Crc : in Crc_16.Crc_16_Type);
 package Double_Buffer_Store with SPARK_Mode => On is
 
    -- The contracts and ghost code below are for GNATprove only. They are ignored at
@@ -32,27 +42,7 @@ package Double_Buffer_Store with SPARK_Mode => On is
 
    type Restore_Status is (Restored, No_Valid_Copy);
 
-   -- The part of a copy that the CRC covers:
-   type Payload_Type is record
-      Save_Time : Sys_Time.T;
-      Data : T;
-   end record;
-
-   -- One copy of the store as it sits in memory. The aspects mark it as volatile
-   -- memory that the next boot reads, so every write reaches it, in order, and none is
-   -- dropped or merged.
-   type Persistent_Copy is record
-      -- CRC-16 over the payload. Complemented to invalidate the copy.
-      Crc : Crc_16.Crc_16_Type;
-      Payload : Payload_Type;
-   end record
-      with Volatile, Async_Readers => True, Async_Writers => False, Effective_Reads => False, Effective_Writes => True;
-
-   -- SPARK requires an access to volatile memory to carry the same aspects:
-   type Persistent_Copy_Access is access all Persistent_Copy
-      with Volatile, Async_Readers => True, Async_Writers => False, Effective_Reads => False, Effective_Writes => True;
-
-   -- A store bound to two copies. Keep one per pair of copies.
+   -- A store bound to a buffer. Keep one per buffer.
    type Instance is tagged private;
 
    -- True once Init has bound the store. For the contracts below.
@@ -69,14 +59,12 @@ package Double_Buffer_Store with SPARK_Mode => On is
    pragma Annotate (GNATSAS, False_Positive, "validity check",
       "The precondition is a ghost predicate ignored at run time by the Assertion_Policy above, so Restore always assigns Status.");
 
-   -- Bind the store to its two copies and restore, as Restore does. Then make the
-   -- other copy the target of the next save, invalidating it if it was valid, or copy
-   -- A when neither copy was valid. Call once at boot, before Save or Restore. The two
-   -- copies must not overlap, and Init rejects copies that do.
+   -- Bind the store to its buffer and restore, as Restore does. Then make the other
+   -- copy the target of the next save, invalidating it if it was valid, or copy A when
+   -- neither copy was valid. Call once at boot, before Save or Restore.
    procedure Init (
       Self : out Instance;
-      Region_A : in not null Persistent_Copy_Access;
-      Region_B : in not null Persistent_Copy_Access;
+      Buffer : in not null Buffer_Access;
       Value : out T;
       Status : out Restore_Status
    )
@@ -92,21 +80,16 @@ package Double_Buffer_Store with SPARK_Mode => On is
 
 private
 
-   -- Where a restore came from, or Neither when no copy is valid:
-   type Source_Type is (Copy_A, Copy_B, Neither);
-   subtype Copy_Type is Source_Type range Copy_A .. Copy_B;
-
    -- SPARK only allows an access value to volatile memory inside a volatile record,
    -- so the Instance carries the same aspects as the memory:
    type Instance is tagged record
-      Region_A : Persistent_Copy_Access := null;
-      Region_B : Persistent_Copy_Access := null;
+      Buffer : Buffer_Access := null;
       -- The copy the next save writes:
       Target : Copy_Type := Copy_A;
    end record
       with Volatile, Async_Readers => True, Async_Writers => False, Effective_Reads => False, Effective_Writes => True;
 
    function Is_Initialized (Self : in Instance) return Boolean is
-      (Self.Region_A /= null and then Self.Region_B /= null);
+      (Self.Buffer /= null);
 
 end Double_Buffer_Store;

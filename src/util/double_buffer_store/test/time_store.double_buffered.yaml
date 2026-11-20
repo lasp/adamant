@@ -1,0 +1,3 @@
+---
+description: A double buffered store over a larger packed record, for the unit test.
+type: Sys_Time.T

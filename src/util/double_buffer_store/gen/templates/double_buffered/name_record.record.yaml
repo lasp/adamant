@@ -1,0 +1,9 @@
+---
+description: The {{ name }} double buffered store as it sits in memory. It holds two copies of the stored value, each with its save time and a CRC.
+fields:
+  - name: Copy_A
+    description: The first copy.
+    type: {{ name }}_Copy.T
+  - name: Copy_B
+    description: The second copy.
+    type: {{ name }}_Copy.T
