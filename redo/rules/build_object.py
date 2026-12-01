@@ -1,3 +1,4 @@
+import bisect
 import functools
 import os.path
 import glob
@@ -447,26 +448,36 @@ def _build_all_ada_and_c_dependencies_for_object(object_files, dry_run=False):
     return sources_to_compile, [build_target_file, __file__] + sources_to_depend, build_target_instance
 
 
-def _register_precompiled_object(temp_object_dir, obj_file):
+def _register_precompiled_object(temp_object_dir, temp_object_names, obj_file):
     """
     Move a compiled object to its final location, resolve its
     transitive dependencies, write the .deps file, and register
     with redo-done. Designed to run in parallel across objects.
+    temp_object_names is the sorted listing of temp_object_dir.
     """
-    temp_object_file = os.path.join(temp_object_dir, os.path.basename(obj_file))
-    if not os.path.isfile(temp_object_file):
+    # Find the object and its associated files (.ali, etc.) in the listing.
+    # They are the names that begin with the object's name less its final
+    # "o", and sit together in the sorted listing.
+    #
+    # A glob for those names was used here before and would be simpler,
+    # but a glob reads the whole directory, which holds the files of every
+    # object, once for each object. Searching one sorted listing is
+    # measurably faster.
+    object_name = os.path.basename(obj_file)
+    prefix = object_name[:-1]
+    names_to_move = []
+    index = bisect.bisect_left(temp_object_names, prefix)
+    while index < len(temp_object_names) and temp_object_names[index].startswith(prefix):
+        names_to_move.append(temp_object_names[index])
+        index += 1
+    if object_name not in names_to_move:
         return
 
-    # Move object + associated files (.ali, etc.) to final build dir
+    # Move the files to the final build dir
     build_dir = os.path.dirname(obj_file)
     filesystem.safe_makedir(build_dir)
-    temp_object_glob = temp_object_file[:-1] + "*"
-    files_to_copy = glob.glob(temp_object_glob)
-    final_object = os.path.join(build_dir, os.path.basename(obj_file))
-    move(temp_object_file, final_object)
-    for f in files_to_copy:
-        if f != temp_object_file:
-            move(f, os.path.join(build_dir, os.path.basename(f)))
+    for name in names_to_move:
+        move(os.path.join(temp_object_dir, name), os.path.join(build_dir, name))
 
     # Discover the correct per-object transitive dependencies.
     _, obj_sources_to_depend, _ = _build_all_ada_and_c_dependencies_for_object([obj_file], dry_run=True)
@@ -541,7 +552,10 @@ def _precompile_objects(object_files):
     from concurrent.futures import ThreadPoolExecutor
     from functools import partial
     import multiprocessing
-    register_fn = partial(_register_precompiled_object, temp_object_dir)
+    # List the compiled files once, instead of searching for each object's
+    # files in a directory that holds the files of every object.
+    temp_object_names = sorted(os.listdir(temp_object_dir))
+    register_fn = partial(_register_precompiled_object, temp_object_dir, temp_object_names)
     num_workers = min(multiprocessing.cpu_count(), len(object_files))
     if num_workers > 1:
         with ThreadPoolExecutor(max_workers=num_workers) as executor:
