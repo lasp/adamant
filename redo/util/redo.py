@@ -151,7 +151,7 @@ def info_print(string):
     """Print an error to the screen."""
     GREEN = "\033[32m"
     NO_COLOR = "\033[0m"
-    sys.stderr.write(GREEN + "redo  " + string + "\n" + NO_COLOR)
+    sys.stderr.write(GREEN + "redo  " + string + NO_COLOR + "\n")
     sys.stderr.flush()
 
 
@@ -160,7 +160,7 @@ def info_print_bold(string):
     GREEN = "\033[32m"
     BOLD = "\033[1m"
     NO_COLOR = "\033[0m"
-    sys.stderr.write(GREEN + "redo  " + BOLD + string + "\n" + NO_COLOR)
+    sys.stderr.write(GREEN + "redo  " + BOLD + string + NO_COLOR + "\n")
     sys.stderr.flush()
 
 
