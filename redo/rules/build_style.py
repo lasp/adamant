@@ -9,6 +9,7 @@ import subprocess
 import sys
 import re
 import glob
+import shlex
 
 
 class build_style(build_rule_base):
@@ -23,6 +24,39 @@ class build_style(build_rule_base):
     that source code meets the style requirements than using the
     environment variable directly.
     """
+    @staticmethod
+    def _compile_together(objects, output):
+        """
+        Compile the objects with a single run of the compiler driver, which
+        compiles them in parallel, and send everything it prints to output.
+
+        Style violations and warnings do not fail the compile. The compiler
+        reports them and carries on, so one run reports them for every
+        source, and this returns True.
+
+        Returns False only when a source has an error that stops it from
+        compiling. The compiler driver then stops before it has compiled
+        every source, so some have not been checked. The caller then
+        compiles the objects one at a time, which carries on past a source
+        that does not compile and so reports on the rest.
+        """
+        if not objects:
+            return True
+        import rules.build_object as build_object
+
+        sys.stderr.flush()
+        terminal = os.dup(2)
+        os.dup2(output.fileno(), 2)
+        try:
+            build_object._precompile_objects(objects)
+            return True
+        except SystemExit:
+            return False
+        finally:
+            sys.stderr.flush()
+            os.dup2(terminal, 2)
+            os.close(terminal)
+
     def _build(self, redo_1, redo_2, redo_3):
         # Get targets for this directory:
         directory = os.path.abspath(os.path.dirname(redo_1))
@@ -56,14 +90,27 @@ class build_style(build_rule_base):
         os.environ["CHECK_STYLE"] = "True"
 
         # Simply force recompile all the objects in this directory with style checking enabled
-        # and we will get nice style check messages. Both output streams of redo go through
-        # tee to the terminal and the temporary log. The rule carries on when the compile
-        # fails, since the compiler's messages are what style.log collects.
+        # and we will get nice style check messages. Both output streams of the compile go
+        # through tee to the terminal and the temporary log. The rule carries on when the
+        # compile fails, since the compiler's messages are what style.log collects.
+        #
+        # A source that fails to compile is compiled a second time, one object at a time,
+        # and the compiler prints its messages both times. The awk program in front of tee
+        # passes a compiler message (file:line:...) on only the first time it sees it, and
+        # passes every other line on untouched. It flushes after each line so that output
+        # still reaches the terminal as it is printed.
         filesystem.safe_makedir(style_directory)
         style_log_file = style_directory + os.sep + "style.log"
         style_log_file_temp = style_directory + os.sep + "style.log.temp"
-        tee = subprocess.Popen(["tee", style_log_file_temp], stdin=subprocess.PIPE, stdout=sys.stderr)
-        redo.try_redo(objects, stdout=tee.stdin, stderr=subprocess.STDOUT)
+        print_messages_once = r"awk '!/\.ad[bs]:[0-9]+:/ || !seen[$0]++ { print; fflush() }'"
+        tee = subprocess.Popen(
+            print_messages_once + " | tee " + shlex.quote(style_log_file_temp),
+            shell=True, stdin=subprocess.PIPE, stdout=sys.stderr
+        )
+        if not self._compile_together(objects, tee.stdin):
+            # A source has a compile error, not just style violations. Compile
+            # one object at a time to report on the sources not yet checked.
+            redo.try_redo(objects, stdout=tee.stdin, stderr=subprocess.STDOUT)
         tee.stdin.close()
         tee.wait()
 
