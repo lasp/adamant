@@ -35,6 +35,8 @@ private
    overriding procedure Test_Command_Response_Forwarding_Dropped (Self : in out Instance);
    -- This unit test makes sure that the component reports an event if a command is dropped by a downstream component.
    overriding procedure Test_Outgoing_Command_Dropped (Self : in out Instance);
+   -- This unit test makes sure that a command sent with the no response source ID is executed and gets no command response.
+   overriding procedure Test_No_Response_Command (Self : in out Instance);
 
    -- Test data and state:
    type Instance is new Command_Router_Tests.Base_Instance with record

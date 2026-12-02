@@ -4,6 +4,7 @@
 
 -- Includes
 with Registration_Commands;
+with Command_Router_Commands;
 with Interfaces; use Interfaces;
 with Packed_U32;
 with Packed_U16.Assertion; use Packed_U16.Assertion;
@@ -885,5 +886,56 @@ package body Command_Router_Tests.Implementation is
       Command_Response.Assertion.Command_Response_Assert.Eq (T.Command_Response_T_To_Forward_Recv_Sync_History.Get (3), (Source_Id => 2, Registration_Id => 3, Command_Id => 15, Status => Dropped));
       Command_Response.Assertion.Command_Response_Assert.Eq (T.Command_Response_T_To_Forward_Recv_Sync_History.Get (3), (Source_Id => 2, Registration_Id => 3, Command_Id => 15, Status => Dropped));
    end Test_Outgoing_Command_Dropped;
+
+   overriding procedure Test_No_Response_Command (Self : in out Instance) is
+      use Command_Response_Status;
+      T : Component.Command_Router.Implementation.Tester.Instance_Access renames Self.Tester;
+
+      -- Command object, set to send its commands with the no response source ID:
+      Commands : Command_Router_Commands.Instance;
+   begin
+      Commands.Disable_Command_Responses;
+      Natural_Assert.Eq (Natural (Commands.Get_Source_Id), Natural (Command_Types.No_Response_Source_Id));
+
+      -- 5 command responses, 2 for each command registration, 1 for registration command response
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 5);
+
+      -- Send Noop command, and expect it to be routed and executed:
+      T.Command_T_To_Route_Send (Commands.Noop);
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (T.Command_Received_History.Get_Count, 1);
+      Command_Header_Assert.Eq (T.Command_Received_History.Get (1), Commands.Noop.Header);
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (T.Noop_Received_History.Get_Count, 1);
+
+      -- The tester attaches the command response connector in loopback to the queue
+      -- of the component, so an empty queue shows that no command response was sent.
+      -- Nothing is reported for the execution either:
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 0);
+      Natural_Assert.Eq (T.Command_Execution_Successful_History.Get_Count, 0);
+      Natural_Assert.Eq (T.Command_Success_Count_History.Get_Count, 0);
+      Natural_Assert.Eq (T.Last_Successful_Command_History.Get_Count, 0);
+
+      -- A failed command gets no command response either:
+      T.Command_T_To_Route_Send (Commands.Noop_Arg ((Value => 868)));
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (T.Noop_Arg_Received_History.Get_Count, 1);
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 0);
+      Natural_Assert.Eq (T.Command_Execution_Failure_History.Get_Count, 0);
+      Natural_Assert.Eq (T.Command_Failure_Count_History.Get_Count, 0);
+      Natural_Assert.Eq (T.Last_Failed_Command_History.Get_Count, 0);
+
+      -- The same command with a routable source ID gets its response:
+      T.Command_T_To_Route_Send (T.Commands.Noop);
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (T.Noop_Received_History.Get_Count, 2);
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (T.Command_Execution_Successful_History.Get_Count, 1);
+      Command_Response.Assertion.Command_Response_Assert.Eq (T.Command_Execution_Successful_History.Get (1), (Source_Id => 0, Registration_Id => 1, Command_Id => T.Commands.Get_Noop_Id, Status => Success));
+      Natural_Assert.Eq (T.Command_Success_Count_History.Get_Count, 1);
+      Packed_U16_Assert.Eq (T.Command_Success_Count_History.Get (1), (Value => 1));
+   end Test_No_Response_Command;
 
 end Command_Router_Tests.Implementation;
