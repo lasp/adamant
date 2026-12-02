@@ -1,5 +1,8 @@
+import fcntl
+import glob
 import os.path
 import random
+import shutil
 from util import error
 from util import redo_arg
 from util import target
@@ -256,6 +259,101 @@ def _get_random_session_dir():
     return tempdir + os.sep + _get_random_session_id()
 
 
+# How the build system knows that a session directory is still in use:
+#
+# Each top level target keeps a .running file in its session directory for
+# as long as it is building, and removes the file when it finishes. A build
+# that is killed never gets to remove its file, so the file alone cannot
+# tell a build that is running from one that is dead.
+#
+# To tell them apart, the build also holds a lock on its .running file. The
+# file is an ordinary file. The lock is a note the operating system keeps
+# in memory about the open file, made with fcntl.flock(). Three properties
+# of the lock matter here:
+#
+#   1. The operating system releases the lock when the process ends, no
+#      matter how it ends, since ending a process closes its files. A build
+#      cannot die and leave its lock behind.
+#   2. Another process can ask for the lock without waiting. If it gets the
+#      lock, the build that made the file is gone. If it is refused, the
+#      build is still alive.
+#   3. The lock is never written to disk, so after a restart of the machine
+#      every .running file left behind is unlocked.
+#
+# The lock does not stop anyone from reading or removing the file.
+#
+# A build writes its process id into the file once it holds the lock. The
+# id is never used to look up the process. It marks the file as one that
+# was locked, and tells a person which process made it. An empty .running
+# file was never locked, so nothing can be learned from its lock, and its
+# session is left alone.
+
+# The suffix of the file a top level target keeps in its session directory
+# while it is building.
+_RUNNING_SUFFIX = ".running"
+
+# The open .running files of this process. Keeping them open is what keeps
+# their locks held.
+_running_files = []
+
+
+def _running_file(session_dir, redo_1):
+    return session_dir + os.sep + redo_1.replace(os.sep, "@@") + _RUNNING_SUFFIX
+
+
+def _create_running_file(session_dir, redo_1):
+    # Lock the file before it gets its name, so that a .running file is
+    # never seen unlocked while its build is alive. The file is left empty
+    # if it cannot be locked.
+    running_file = _running_file(session_dir, redo_1)
+    temp_file = running_file + "." + str(os.getpid())
+    f = open(temp_file, "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        f.write(str(os.getpid()))
+        f.flush()
+    except OSError:
+        pass
+    os.rename(temp_file, running_file)
+    _running_files.append(f)
+
+
+def _running_file_is_stale(running_file):
+    # A .running file is stale when the build that made it no longer holds
+    # its lock. An empty file was made without a lock and is never called
+    # stale.
+    try:
+        with open(running_file, "r") as f:
+            if not f.read(1):
+                return False
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+    except OSError:
+        return False
+
+
+def _get_session_dirs():
+    # Return the session directories of this and any other activation of
+    # the environment. The other activations are the directories next to
+    # ADAMANT_TMP_DIR that share its suffix.
+    tmp_dir = os.environ["ADAMANT_TMP_DIR"].rstrip(os.sep)
+    suffix = os.path.splitext(tmp_dir)[1]
+    if suffix:
+        tmp_dir = os.path.join(os.path.dirname(tmp_dir), "*" + suffix)
+    return glob.glob(os.path.join(tmp_dir, "*", ""))
+
+
+def _remove_dead_sessions():
+    # A build that is killed or fails never removes its .running file, so
+    # its session directory is never cleaned up. Remove the session
+    # directories whose .running files are all stale.
+    for session_dir in _get_session_dirs():
+        running_files = glob.glob(os.path.join(session_dir, "*" + _RUNNING_SUFFIX))
+        if running_files and all(_running_file_is_stale(f) for f in running_files):
+            debug.debug_print("removing dead session " + session_dir)
+            shutil.rmtree(session_dir, ignore_errors=True)
+
+
 def _setup(redo_1, redo_2, redo_3, sandbox=False):
     """
     Method which sets up the databases for the build system.
@@ -272,6 +370,10 @@ def _setup(redo_1, redo_2, redo_3, sandbox=False):
     else:
         linkdir = _get_session_dir()
     os.environ["SESSION_TMP_DIR"] = linkdir
+    # When this build starts a new session, clear out the sessions that
+    # dead builds left behind.
+    if not os.path.isdir(linkdir) and not os.environ.get("ADAMANT_DISABLE_SESSION_CLEANUP"):
+        _remove_dead_sessions()
     # Create temporary directory to store source code links. This optimization
     # speeds up object compilation times.
     source_link_dir = linkdir + os.sep + "src"
@@ -285,7 +387,7 @@ def _setup(redo_1, redo_2, redo_3, sandbox=False):
     # to help indicate to the build system when the temporary directory is no
     # longer being used, and thus can be removed, freeing up RAM space on the
     # build machine.
-    open(linkdir + os.sep + redo_1.replace(os.sep, "@@") + ".running", "a").close()
+    _create_running_file(linkdir, redo_1)
     # Create temporary directory to store object links. This optimization
     # speeds up binding times.
     object_link_dir = linkdir + os.sep + "obj"
@@ -453,7 +555,7 @@ def _delayed_cleanup(redo_1, redo_2, redo_3):
         # longer using the temporary directory, and from our perspective it can be cleaned.
         session_dir = _get_session_dir()
         try:
-            os.remove(session_dir + os.sep + redo_1.replace(os.sep, "@@") + ".running")
+            os.remove(_running_file(session_dir, redo_1))
         except Exception:
             return
 
