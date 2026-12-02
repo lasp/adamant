@@ -19,10 +19,15 @@ package body {{ name }} is
       return Self.Source_Id;
    end Get_Source_Id;
 
-   not overriding procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Command_Source_Id) is
+   not overriding procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Routable_Command_Source_Id) is
    begin
       Self.Source_Id := Source_Id;
    end Set_Source_Id;
+
+   not overriding procedure Disable_Command_Responses (Self : in out Instance) is
+   begin
+      Self.Source_Id := Command_Types.No_Response_Source_Id;
+   end Disable_Command_Responses;
 
    -----------------------------------------------
    -- Getter/setter subprograms for command ID base:

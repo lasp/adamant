@@ -24,7 +24,7 @@ package {{ name }}_Commands is
 
    -- Set the operator source id stamped into the header of constructed commands
    -- (defaults to 0). Mirrors the command suite's Set_Source_Id.
-   procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Command_Source_Id);
+   procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Routable_Command_Source_Id);
 
 {% for seq in sequences.values() %}
    function Get_{{ seq.name }}_Id (Self : in Instance) return Command_Types.Command_Id;

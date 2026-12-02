@@ -36,7 +36,7 @@ package Seq is
       Post => (Self.Get_Engine_State = Uninitialized);
 
    -- Sets the source id. Both this function and initialize must be called before the engine can be used.
-   procedure Set_Source_Id (Self : in out Engine; New_Id : in Command_Source_Id) with
+   procedure Set_Source_Id (Self : in out Engine; New_Id : in Routable_Command_Source_Id) with
       Pre => (Self.Get_Engine_State = Uninitialized);
 
    -- Sets the engines internal arguments, these will be passed to the next sequence loaded.
