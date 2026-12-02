@@ -128,7 +128,11 @@ package body Component.Simple_Command_Sequencer.Implementation is
       Frame : in Sequence_Frame;
       Stat  : in Command_Response_Status.E) is
    begin
-      if Frame.Response_Behavior = Send_After_Sequence_Completion then
+      -- A sequence run by a command sent with the no response source ID gets
+      -- no reply, as Send_Command_Response would give it none:
+      if Frame.Response_Behavior = Send_After_Sequence_Completion and then
+         Frame.Operator_Source_Id /= Command_Types.No_Response_Source_Id
+      then
          Self.Command_Response_T_Send_If_Connected
            ((Source_Id       => Frame.Operator_Source_Id,
              Registration_Id => Self.Command_Reg_Id,
@@ -305,7 +309,7 @@ package body Component.Simple_Command_Sequencer.Implementation is
       Stat : constant Command_Response_Status.E := Self.Execute_Command (Arg);
    begin
       if not Self.Caller.Defer_Command_Response then
-         Self.Command_Response_T_Send_If_Connected ((Source_Id => Arg.Header.Source_Id, Registration_Id => Self.Command_Reg_Id, Command_Id => Arg.Header.Id, Status => Stat));
+         Self.Send_Command_Response (Arg, Stat);
       end if;
    end Execute_Command_And_Respond;
 
@@ -335,7 +339,7 @@ package body Component.Simple_Command_Sequencer.Implementation is
                -- Too long for the passthrough buffer; no sequence argument type is.
                Self.Event_T_Send_If_Connected (Self.Events.Invalid_Sequence_Argument_Length (Self.Sys_Time_T_Get,
                   (Sequence_Id => Seq_Index, Received_Length => Native_Len, Expected_Length => Self.Sequences.all (Seq_Index).Arg_Length)));
-               Self.Command_Response_T_Send_If_Connected ((Source_Id => Arg.Header.Source_Id, Registration_Id => Self.Command_Reg_Id, Command_Id => Arg.Header.Id, Status => Command_Response_Status.Failure));
+               Self.Send_Command_Response (Arg, Command_Response_Status.Failure);
             else
                declare
                   Exec_Stat : constant Command_Execution_Status.E := Self.Run_Sequence (
@@ -345,14 +349,10 @@ package body Component.Simple_Command_Sequencer.Implementation is
                begin
                   -- A deferred reply is emitted by the sequence-end paths instead.
                   if not Self.Caller.Defer_Command_Response then
-                     Self.Command_Response_T_Send_If_Connected
-                       ((Source_Id       => Arg.Header.Source_Id,
-                         Registration_Id => Self.Command_Reg_Id,
-                         Command_Id      => Arg.Header.Id,
-                         Status          =>
-                           (case Exec_Stat is
-                              when Command_Execution_Status.Success => Command_Response_Status.Success,
-                              when Command_Execution_Status.Failure => Command_Response_Status.Failure)));
+                     Self.Send_Command_Response (Arg,
+                        (case Exec_Stat is
+                           when Command_Execution_Status.Success => Command_Response_Status.Success,
+                           when Command_Execution_Status.Failure => Command_Response_Status.Failure));
                   end if;
                end;
             end if;
