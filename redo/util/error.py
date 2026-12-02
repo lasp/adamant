@@ -14,7 +14,7 @@ def error_print(string):
     RED = "\033[31m"
     BOLD = "\033[1m"
     NO_COLOR = "\033[0m"
-    sys.stderr.write(BOLD + RED + string + "\n" + NO_COLOR)
+    sys.stderr.write(BOLD + RED + string + NO_COLOR + "\n")
     sys.stderr.flush()
 
 
