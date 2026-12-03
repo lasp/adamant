@@ -1,3 +1,4 @@
+import functools
 import os.path
 import glob
 import shlex
@@ -20,6 +21,23 @@ from base_classes.build_target_base import build_target
 from database.source_database import source_database
 from database.c_source_database import c_source_database
 from database.build_target_database import build_target_database
+
+
+# Finding an object's dependencies reads and parses every source file it
+# depends on, and a build asks that of the same file once for each object
+# that depends on it. A source file does not change while a build runs, so
+# each one is read once and the answer is kept.
+#
+# functools.lru_cache makes a function remember its answers. The first call
+# with a given file name runs the function and stores the result. Every
+# later call with the same file name returns the stored result without
+# running the function again. maxsize=None means no result is ever dropped.
+# The results are kept in memory and last only as long as this process.
+#
+# Every caller is given the same stored list, so a caller must not change
+# the list it gets back.
+_get_source_dependencies = functools.lru_cache(maxsize=None)(ada.get_source_dependencies)
+_should_depend_on_adb = functools.lru_cache(maxsize=None)(ada.should_depend_on_adb)
 
 
 # Private helper functions:
@@ -87,7 +105,7 @@ def _build_all_ada_dependencies(ada_source_files, source_db, dry_run=False):
         dependency_packages = []
         for source_file in source_files:
             if source_file.endswith(".ads") or source_file.endswith(".adb"):
-                dependency_packages.extend(ada.get_source_dependencies(source_file))
+                dependency_packages.extend(_get_source_dependencies(source_file))
         dependency_packages = filter(bool, dependency_packages)
         dependency_packages = list(dict.fromkeys(dependency_packages))
 
@@ -157,7 +175,7 @@ def _build_all_ada_dependencies(ada_source_files, source_db, dry_run=False):
                 # which is implemented by the should_depend_on_adb function call below.
                 required_adb_sources = []
                 for ads_source in new_ads_sources:
-                    if ada.should_depend_on_adb(ads_source):
+                    if _should_depend_on_adb(ads_source):
                         # Find the matching adb source in the adb sources list. It could
                         # be in a different directory than the ads file, so we need to actually
                         # look it up.
