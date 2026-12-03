@@ -1,3 +1,4 @@
+import contextlib
 import unqlite
 import pickle
 import os
@@ -145,6 +146,7 @@ class database(object):
         a new one.
         """
         self.filename = filename
+        self.lock_is_held = False
         if mode == DATABASE_MODE.READ_ONLY:
             self.db, self.lock = _open_ro(filename)
         elif mode == DATABASE_MODE.READ_WRITE:
@@ -188,16 +190,33 @@ class database(object):
         """
         self.close()
 
+    @contextlib.contextmanager
+    def hold_lock(self):
+        """
+        Hold the write lock for the body of a "with" statement that makes
+        many stores. Stores made while the lock is held do not take it
+        again, which saves a system call for each of them.
+        """
+        with self.lock:
+            self.lock_is_held = True
+            try:
+                yield
+            finally:
+                self.lock_is_held = False
+
     def store(self, key, data):
         """Store data in the database for a specific string key"""
         def _do_store():
+            # Serialize the data and store it in the database:
+            sdata = pickle.dumps(data, protocol=pickle.HIGHEST_PROTOCOL)
+            if self.lock_is_held:
+                self.db[key] = sdata
+                return
             try:
                 # We must have mutual exclusion on writes, so we use an external
                 # file lock to do so since unqlite does not provide this feature
                 # itself.
                 with self.lock:
-                    # Serialize the data and store it in the database:
-                    sdata = pickle.dumps(data, protocol=pickle.HIGHEST_PROTOCOL)
                     self.db[key] = sdata
             except Timeout:
                 raise Exception(
