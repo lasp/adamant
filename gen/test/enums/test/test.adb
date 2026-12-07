@@ -37,6 +37,7 @@ procedure Test is
       pragma Assert (not From_C'Valid);
       Ignore := First_Enum.C.To_Ada (From_C);
       Put_Line ("FAIL: First_Enum.C.To_Ada accepted" & Interfaces.C.int'Image (Value));
+      pragma Assert (False);
    exception
       when Constraint_Error =>
          Put_Line ("First_Enum.C.To_Ada rejected" & Interfaces.C.int'Image (Value));
@@ -50,6 +51,7 @@ procedure Test is
       pragma Assert (not From_C'Valid);
       Ignore := Second_Enum.C.To_Ada (From_C);
       Put_Line ("FAIL: Second_Enum.C.To_Ada accepted" & Interfaces.C.int'Image (Value));
+      pragma Assert (False);
    exception
       when Constraint_Error =>
          Put_Line ("Second_Enum.C.To_Ada rejected" & Interfaces.C.int'Image (Value));
