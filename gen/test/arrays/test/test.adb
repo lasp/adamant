@@ -920,6 +920,7 @@ begin
          Enum_C (2) := Bad;
          Enum_U := Enum_Array.C.To_Ada (Enum_C);
          Put_Line ("FAIL: To_Ada accepted an undefined enumeration value.");
+         pragma Assert (False);
       exception
          when Constraint_Error =>
             Put_Line ("To_Ada rejected an undefined enumeration value.");

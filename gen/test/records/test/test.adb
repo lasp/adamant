@@ -973,10 +973,14 @@ begin
       H_C.Mode := Bad_Mode;
       H_Unpacked := To_Ada (H_C);
       Put_Line ("FAIL: To_Ada accepted an undefined enumeration value.");
+      pragma Assert (False);
    exception
       when Constraint_Error =>
          Put_Line ("To_Ada rejected an undefined enumeration value.");
    end;
    Put_Line ("passed.");
    Put_Line ("");
+
+   --  Sentinel for the cross test runner.
+   Put_Line ("=== ALL TESTS PASSED ===");
 end Test;
