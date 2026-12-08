@@ -84,8 +84,8 @@ package body {{ name }}.Validation is
    function Valid (
       Bytes : in Serialization.Byte_Array;
       Errant_Field : out Unsigned_32;
-      First_Index : in Unconstrained_Index_Type := T'First;
-      Last_Index : in Unconstrained_Index_Type := T'Last
+      First_Index : in Constrained_Index_Type := T'First;
+      Last_Index : in Constrained_Index_Type := T'Last
    ) return Boolean is
       use System.Storage_Elements;
 
@@ -204,8 +204,8 @@ package body {{ name }}.Validation is
    function Valid_Le (
       Bytes : in Serialization_Le.Byte_Array;
       Errant_Field : out Unsigned_32;
-      First_Index : in Unconstrained_Index_Type := T_Le'First;
-      Last_Index : in Unconstrained_Index_Type := T_Le'Last
+      First_Index : in Constrained_Index_Type := T_Le'First;
+      Last_Index : in Constrained_Index_Type := T_Le'Last
    ) return Boolean is
       use System.Storage_Elements;
 
