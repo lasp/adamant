@@ -10,6 +10,7 @@ from util import redo_arg
 from util import filesystem
 from util import redo
 from util import shell
+from util import message_patterns
 import re
 
 
@@ -196,6 +197,9 @@ def _analyze_ada_sources(source_files, base_dir, build_target, binary_mode=False
 
     # Copy all source and dependencies to a single analysis location. This is a
     # simple way to ensure analysis is only performed on the desired files.
+    # The sources must share one directory, since GNAT SAS only analyzes an
+    # instance of a generic when the body of the generic is in the same
+    # directory as the unit that instantiates it.
     import shutil
     src_dir = output_dir + os.sep + "src"
     shutil.rmtree(src_dir, ignore_errors=True)
@@ -278,6 +282,37 @@ def _analyze_ada_sources(source_files, base_dir, build_target, binary_mode=False
     # should work for any of the gpr files provided with Adamant
     # without issue.
     new_gpr_contents = modify_contents(gpr_contents, gpr_project_file)
+
+    # Every repository that contributes source can provide its own GNAT SAS
+    # message patterns. GNAT SAS takes one additional patterns file, so merge
+    # them and point the project at the merged file. The file the project
+    # names applies to every source, and the others to their own repository.
+    roots = message_patterns.repository_roots(deps)
+    pattern_files = message_patterns.find_pattern_files({root for root in roots.values() if root})
+    additional_patterns = re.search(r"for Additional_Patterns use([^;]*);", new_gpr_contents)
+    named_paths = re.findall(r'"([^"]*)"', additional_patterns.group(1)) if additional_patterns else []
+    global_pattern_files = [f for f in pattern_files if named_paths and f.endswith(named_paths[-1])]
+    if len(global_pattern_files) == 1:
+        merged_patterns_file = "MergedMessagePatterns.xml"
+        message_patterns.merge_pattern_files(
+            pattern_files, global_pattern_files[0], roots, os.path.join(src_dir, merged_patterns_file)
+        )
+        new_gpr_contents = new_gpr_contents.replace(
+            additional_patterns.group(0),
+            'for Additional_Patterns use "' + merged_patterns_file + '";',
+        )
+    elif pattern_files:
+        # The project file is left as written. Merging needs the patterns
+        # file it names to be one of the files found.
+        if additional_patterns:
+            reason = "names a patterns file that is not in the redo/targets/gnatsas directory of a repository"
+        else:
+            reason = "does not name a patterns file with Additional_Patterns"
+        sys.stderr.write(
+            "Not using these GNAT SAS message patterns, since " + gpr_project_file + " " + reason + ":\n"
+        )
+        for pattern_file in pattern_files:
+            sys.stderr.write("  " + pattern_file + "\n")
 
     # Open the file in write mode
     gnatsas_gpr_file = os.path.join(src_dir, os.path.basename(gpr_project_file))
