@@ -83,7 +83,7 @@ package body {{ name }}.Validation is
 {% if endianness in ["either", "big"] %}
    function Valid (
       Bytes : in Serialization.Byte_Array;
-      Errant_Field : out Unsigned_32;
+      Errant_Field : out Field_Number;
       First_Index : in Constrained_Index_Type := T'First;
       Last_Index : in Constrained_Index_Type := T'Last
    ) return Boolean is
@@ -106,9 +106,6 @@ package body {{ name }}.Validation is
          R : T with Import, Convention => Ada, Address => Aligned'Address;
          pragma Warnings (On, "program execution may be erroneous");
          pragma Warnings (On, "specified address*may be inconsistent with alignment");
-{% if packed_type_includes %}
-         E_Field : Interfaces.Unsigned_32;
-{% endif %}
       begin
          -- Sometimes the valid functions below will NEVER be false, since the type can never be out of range,
          -- i.e. with an Unsigned_16. If this is the case Ada warns that some code can never be executed. This
@@ -125,6 +122,7 @@ package body {{ name }}.Validation is
                declare
                   Elem_Bytes : {{ element.type_package }}.Serialization.Byte_Array
                      with Import, Convention => Ada, Address => R (Idx)'Address;
+                  E_Field : {{ element.type_package }}.Validation.Field_Number;
                begin
                   if not {{ element.type_package }}.Validation.Valid (Elem_Bytes, E_Field) then
                      Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) * {{ element.type_model.num_fields }} + E_Field;
@@ -157,7 +155,7 @@ package body {{ name }}.Validation is
          pragma Warnings (On, "this code can never be executed and has been deleted");
 
          -- Everything checks out:
-         Errant_Field := 0;
+         Errant_Field := Field_Number'First;
          return True;
       exception
          -- From: http://www.adaic.org/resources/add_content/standards/05aarm/html/AA-13-9-2.html
@@ -168,12 +166,13 @@ package body {{ name }}.Validation is
          -- Constraint_Error or Program_Error if they detect the use of an
          -- invalid representation (see 13.9.1). The handler lives in the
          -- helper because that's where the per-element 'Valid reads (the
-         -- only realistic raise sites) are.
+         -- only realistic raise sites) are. No field can be singled out
+         -- here, so the first field is reported.
          when Constraint_Error =>
-            Errant_Field := 0;
+            Errant_Field := Field_Number'First;
             return False;
          when Program_Error =>
-            Errant_Field := 0;
+            Errant_Field := Field_Number'First;
             return False;
       end Valid_Through;
    begin
@@ -203,7 +202,7 @@ package body {{ name }}.Validation is
 {% if endianness in ["either", "little"] %}
    function Valid_Le (
       Bytes : in Serialization_Le.Byte_Array;
-      Errant_Field : out Unsigned_32;
+      Errant_Field : out Field_Number;
       First_Index : in Constrained_Index_Type := T_Le'First;
       Last_Index : in Constrained_Index_Type := T_Le'Last
    ) return Boolean is
@@ -226,9 +225,6 @@ package body {{ name }}.Validation is
          R : T_Le with Import, Convention => Ada, Address => Aligned'Address;
          pragma Warnings (On, "program execution may be erroneous");
          pragma Warnings (On, "specified address*may be inconsistent with alignment");
-{% if packed_type_includes %}
-         E_Field : Interfaces.Unsigned_32;
-{% endif %}
       begin
          -- Sometimes the valid functions below will NEVER be false, since the type can never be out of range,
          -- i.e. with an Unsigned_16. If this is the case Ada warns that some code can never be executed. This
@@ -245,6 +241,7 @@ package body {{ name }}.Validation is
                declare
                   Elem_Bytes : {{ element.type_package }}.Serialization_Le.Byte_Array
                      with Import, Convention => Ada, Address => R (Idx)'Address;
+                  E_Field : {{ element.type_package }}.Validation.Field_Number;
                begin
                   if not {{ element.type_package }}.Validation.Valid_Le (Elem_Bytes, E_Field) then
                      Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) * {{ element.type_model.num_fields }} + E_Field;
@@ -277,7 +274,7 @@ package body {{ name }}.Validation is
          pragma Warnings (On, "this code can never be executed and has been deleted");
 
          -- Everything checks out:
-         Errant_Field := 0;
+         Errant_Field := Field_Number'First;
          return True;
       exception
          -- From: http://www.adaic.org/resources/add_content/standards/05aarm/html/AA-13-9-2.html
@@ -288,12 +285,13 @@ package body {{ name }}.Validation is
          -- Constraint_Error or Program_Error if they detect the use of an
          -- invalid representation (see 13.9.1). The handler lives in the
          -- helper because that's where the per-element 'Valid reads (the
-         -- only realistic raise sites) are.
+         -- only realistic raise sites) are. No field can be singled out
+         -- here, so the first field is reported.
          when Constraint_Error =>
-            Errant_Field := 0;
+            Errant_Field := Field_Number'First;
             return False;
          when Program_Error =>
-            Errant_Field := 0;
+            Errant_Field := Field_Number'First;
             return False;
       end Valid_Le_Through;
    begin
@@ -321,11 +319,11 @@ package body {{ name }}.Validation is
 
 {% endif %}
 {% if endianness in ["either", "big"] %}
-   function Get_Field (Bytes : in Serialization.Byte_Array; Field : in Interfaces.Unsigned_32) return Basic_Types.Poly_Type is
+   function Get_Field (Bytes : in Serialization.Byte_Array; Field : in Field_Number) return Basic_Types.Poly_Type is
 {% if element.is_packed_type %}
       Idx : constant Constrained_Index_Type := Constrained_Index_Type'First + Unconstrained_Index_Type ((Field - 1) / {{ element.type_model.num_fields }});
-      Remainder : Unsigned_32 := 0;
-      To_Return : Basic_Types.Poly_Type;
+      Remainder : constant {{ element.type_package }}.Validation.Field_Number := ((Field - 1) mod {{ element.type_model.num_fields }}) + 1;
+      To_Return : Basic_Types.Poly_Type := [others => 0];
       Element_Stride_Bytes : constant Natural := {{ element.type_package }}.Size_In_Bytes;
       Slice_Start : constant Natural := Bytes'First + Natural (Idx - Constrained_Index_Type'First) * Element_Stride_Bytes;
 {% elif (element.size % 8) == 0 %}
@@ -355,9 +353,6 @@ package body {{ name }}.Validation is
 {% endif %}
    begin
 {% if element.is_packed_type %}
-      if Field > 0 then
-         Remainder := ((Field - 1) mod {{ element.type_model.num_fields }}) + 1;
-      end if;
       declare
          Elem_Bytes : {{ element.type_package }}.Serialization.Byte_Array
             with Import, Convention => Ada, Address => Bytes (Slice_Start)'Address;
@@ -398,11 +393,11 @@ package body {{ name }}.Validation is
 
 {% endif %}
 {% if endianness in ["either", "little"] %}
-   function Get_Field_Le (Bytes : in Serialization_Le.Byte_Array; Field : in Interfaces.Unsigned_32) return Basic_Types.Poly_Type is
+   function Get_Field_Le (Bytes : in Serialization_Le.Byte_Array; Field : in Field_Number) return Basic_Types.Poly_Type is
 {% if element.is_packed_type %}
       Idx : constant Constrained_Index_Type := Constrained_Index_Type'First + Unconstrained_Index_Type ((Field - 1) / {{ element.type_model.num_fields }});
-      Remainder : Unsigned_32 := 0;
-      To_Return : Basic_Types.Poly_Type;
+      Remainder : constant {{ element.type_package }}.Validation.Field_Number := ((Field - 1) mod {{ element.type_model.num_fields }}) + 1;
+      To_Return : Basic_Types.Poly_Type := [others => 0];
       Element_Stride_Bytes : constant Natural := {{ element.type_package }}.Size_In_Bytes;
       Slice_Start : constant Natural := Bytes'First + Natural (Idx - Constrained_Index_Type'First) * Element_Stride_Bytes;
 {% elif (element.size % 8) == 0 %}
@@ -432,9 +427,6 @@ package body {{ name }}.Validation is
 {% endif %}
    begin
 {% if element.is_packed_type %}
-      if Field > 0 then
-         Remainder := ((Field - 1) mod {{ element.type_model.num_fields }}) + 1;
-      end if;
       declare
          Elem_Bytes : {{ element.type_package }}.Serialization_Le.Byte_Array
             with Import, Convention => Ada, Address => Bytes (Slice_Start)'Address;

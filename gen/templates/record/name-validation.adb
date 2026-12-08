@@ -18,7 +18,7 @@ with {{ include }}.Validation;
 package body {{ name }}.Validation is
 
 {% if endianness in ["either", "big"] %}
-   function Valid (Bytes : in Serialization.Byte_Array; Errant_Field : out Interfaces.Unsigned_32) return Boolean is
+   function Valid (Bytes : in Serialization.Byte_Array; Errant_Field : out Field_Number) return Boolean is
       -- Direct overlay onto Bytes is alignment-safe regardless of
       -- Bytes' runtime address: T is a bit-packed record with
       -- Alignment => 1, which matches Byte_Array's natural alignment.
@@ -31,9 +31,6 @@ package body {{ name }}.Validation is
       pragma Annotate (GNATSAS, Intentional, "unused entity", "It is OK if this is unused, including it makes the generator simpler");
 {% endif %}
 {% endfor %}
-{% if packed_type_includes %}
-      E_Field : Interfaces.Unsigned_32;
-{% endif %}
 {% if variable_length_fields %}
       -- The variable length of the serialized type.
       Variable_Length : Integer;
@@ -119,6 +116,7 @@ package body {{ name }}.Validation is
          declare
             Field_Bytes : {{ field.type_package }}.Serialization.Byte_Array
                with Import, Convention => Ada, Address => R.{{ field.name }}'Address;
+            E_Field : {{ field.type_package }}.Validation.Field_Number;
          begin
             if not {{ field.type_package }}.Always_Valid and then
                not {{ field.type_package }}.Validation.Valid (Field_Bytes, E_Field, R.{{ field.name }}'First, R.{{ field.name }}'First + Variable_Length - 1)
@@ -132,6 +130,7 @@ package body {{ name }}.Validation is
       declare
          Field_Bytes : {{ field.type_package }}.Serialization.Byte_Array
             with Import, Convention => Ada, Address => R.{{ field.name }}'Address;
+         E_Field : {{ field.type_package }}.Validation.Field_Number;
       begin
          if not {{ field.type_package }}.Always_Valid and then
             not {{ field.type_package }}.Validation.Valid (Field_Bytes, E_Field)
@@ -151,7 +150,7 @@ package body {{ name }}.Validation is
       pragma Warnings (On, "condition can only be True if invalid values present");
 
       -- Everything checks out:
-      Errant_Field := 0;
+      Errant_Field := Field_Number'First;
       return True;
    exception
       -- From: http://www.adaic.org/resources/add_content/standards/05aarm/html/AA-13-9-2.html
@@ -160,18 +159,19 @@ package body {{ name }}.Validation is
       -- return invalid values). However, an exception handler should also
       -- be provided because implementations are permitted to raise
       -- Constraint_Error or Program_Error if they detect the use of an
-      -- invalid representation (see 13.9.1).
+      -- invalid representation (see 13.9.1). No field can be singled out
+      -- here, so the first field is reported.
       when Constraint_Error =>
-         Errant_Field := 0;
+         Errant_Field := Field_Number'First;
          return False;
       when Program_Error =>
-         Errant_Field := 0;
+         Errant_Field := Field_Number'First;
          return False;
    end Valid;
 
 {% endif %}
 {% if endianness in ["either", "little"] %}
-   function Valid_Le (Bytes : in Serialization_Le.Byte_Array; Errant_Field : out Interfaces.Unsigned_32) return Boolean is
+   function Valid_Le (Bytes : in Serialization_Le.Byte_Array; Errant_Field : out Field_Number) return Boolean is
       -- Direct overlay onto Bytes is alignment-safe regardless of
       -- Bytes' runtime address: T_Le is a bit-packed record with
       -- Alignment => 1, which matches Byte_Array's natural alignment.
@@ -184,9 +184,6 @@ package body {{ name }}.Validation is
       pragma Annotate (GNATSAS, Intentional, "unused entity", "It is OK if this is unused, including it makes the generator simpler");
 {% endif %}
 {% endfor %}
-{% if packed_type_includes %}
-      E_Field : Interfaces.Unsigned_32;
-{% endif %}
 {% if variable_length_fields %}
       -- The variable length of the serialized type.
       Variable_Length : Integer;
@@ -272,6 +269,7 @@ package body {{ name }}.Validation is
          declare
             Field_Bytes : {{ field.type_package }}.Serialization_Le.Byte_Array
                with Import, Convention => Ada, Address => R.{{ field.name }}'Address;
+            E_Field : {{ field.type_package }}.Validation.Field_Number;
          begin
             if not {{ field.type_package }}.Always_Valid and then
                not {{ field.type_package }}.Validation.Valid_Le (Field_Bytes, E_Field, R.{{ field.name }}'First, R.{{ field.name }}'First + Variable_Length - 1)
@@ -285,6 +283,7 @@ package body {{ name }}.Validation is
       declare
          Field_Bytes : {{ field.type_package }}.Serialization_Le.Byte_Array
             with Import, Convention => Ada, Address => R.{{ field.name }}'Address;
+         E_Field : {{ field.type_package }}.Validation.Field_Number;
       begin
          if not {{ field.type_package }}.Always_Valid and then
             not {{ field.type_package }}.Validation.Valid_Le (Field_Bytes, E_Field)
@@ -304,7 +303,7 @@ package body {{ name }}.Validation is
       pragma Warnings (On, "condition can only be True if invalid values present");
 
       -- Everything checks out:
-      Errant_Field := 0;
+      Errant_Field := Field_Number'First;
       return True;
    exception
       -- From: http://www.adaic.org/resources/add_content/standards/05aarm/html/AA-13-9-2.html
@@ -313,18 +312,19 @@ package body {{ name }}.Validation is
       -- return invalid values). However, an exception handler should also
       -- be provided because implementations are permitted to raise
       -- Constraint_Error or Program_Error if they detect the use of an
-      -- invalid representation (see 13.9.1).
+      -- invalid representation (see 13.9.1). No field can be singled out
+      -- here, so the first field is reported.
       when Constraint_Error =>
-         Errant_Field := 0;
+         Errant_Field := Field_Number'First;
          return False;
       when Program_Error =>
-         Errant_Field := 0;
+         Errant_Field := Field_Number'First;
          return False;
    end Valid_Le;
 
 {% endif %}
 {% if endianness in ["either", "big"] %}
-   function Get_Field (Bytes : in Serialization.Byte_Array; Field : in Interfaces.Unsigned_32) return Basic_Types.Poly_Type is
+   function Get_Field (Bytes : in Serialization.Byte_Array; Field : in Field_Number) return Basic_Types.Poly_Type is
 {% if unpacked_types %}
       use Byte_Array_Util;
 {% endif %}
@@ -371,7 +371,6 @@ package body {{ name }}.Validation is
             end;
 {% endif %}
 {% endfor %}
-         when others => null;
       end case;
       return To_Return;
    exception
@@ -383,7 +382,7 @@ package body {{ name }}.Validation is
 
 {% endif %}
 {% if endianness in ["either", "little"] %}
-   function Get_Field_Le (Bytes : in Serialization_Le.Byte_Array; Field : in Interfaces.Unsigned_32) return Basic_Types.Poly_Type is
+   function Get_Field_Le (Bytes : in Serialization_Le.Byte_Array; Field : in Field_Number) return Basic_Types.Poly_Type is
 {% if unpacked_types %}
       use Byte_Array_Util;
 {% endif %}
@@ -430,7 +429,6 @@ package body {{ name }}.Validation is
             end;
 {% endif %}
 {% endfor %}
-         when others => null;
       end case;
       return To_Return;
    exception
