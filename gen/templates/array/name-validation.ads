@@ -22,8 +22,10 @@ package {{ name }}.Validation is
       "The autocoded validation functions assume a field size that can fit in 32-bits. This array's field size is too large. Please write this file by hand.");
 
    -- Return True if the packed array is valid. The function performs
-   -- range checks on all the fields of the array. If an element is invalid,
-   -- False is returned. The Errant_Field parameter is always 0.
+   -- range checks on all the fields of the array. If a field is invalid,
+   -- False is returned and the Errant_Field parameter is filled in with the
+   -- number of the field that was out of range. Fields are numbered from 1
+   -- at the first element of the array, whichever portion is checked.
 {% if endianness in ["either", "big"] %}
    -- Valid function accepting a byte array. Optionally, a first or last index can be passed in to only check
    -- a portion of the array, otherwise the entire array is checked for validity.

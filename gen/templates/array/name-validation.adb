@@ -109,7 +109,6 @@ package body {{ name }}.Validation is
 {% if packed_type_includes %}
          E_Field : Interfaces.Unsigned_32;
 {% endif %}
-         Count : Interfaces.Unsigned_32 := 0;
       begin
          -- Sometimes the valid functions below will NEVER be false, since the type can never be out of range,
          -- i.e. with an Unsigned_16. If this is the case Ada warns that some code can never be executed. This
@@ -128,11 +127,10 @@ package body {{ name }}.Validation is
                      with Import, Convention => Ada, Address => R (Idx)'Address;
                begin
                   if not {{ element.type_package }}.Validation.Valid (Elem_Bytes, E_Field) then
-                     Errant_Field := Count * {{ element.type_model.num_fields }} + E_Field;
+                     Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) * {{ element.type_model.num_fields }} + E_Field;
                      return False;
                   end if;
                end;
-               Count := @ + 1;
             end loop;
          end if;
 {% else %}
@@ -140,19 +138,18 @@ package body {{ name }}.Validation is
 {% if element.format.length %}
             for Jdx in R (Idx)'Range loop
                if not R (Idx)(Jdx)'Valid then
-                  Errant_Field := Count + 1;
+                  Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) + 1;
                   pragma Annotate (GNATSAS, Intentional, "dead code", "some array elements may not be bit-constrained and thus will always be valid");
                   return False;
                end if;
             end loop;
 {% else %}
             if not R (Idx)'Valid then
-               Errant_Field := Count + 1;
+               Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) + 1;
                pragma Annotate (GNATSAS, Intentional, "dead code", "some array elements may not be bit-constrained and thus will always be valid");
                return False;
             end if;
 {% endif %}
-            Count := @ + 1;
          end loop;
 {% endif %}
 
@@ -232,7 +229,6 @@ package body {{ name }}.Validation is
 {% if packed_type_includes %}
          E_Field : Interfaces.Unsigned_32;
 {% endif %}
-         Count : Interfaces.Unsigned_32 := 0;
       begin
          -- Sometimes the valid functions below will NEVER be false, since the type can never be out of range,
          -- i.e. with an Unsigned_16. If this is the case Ada warns that some code can never be executed. This
@@ -251,11 +247,10 @@ package body {{ name }}.Validation is
                      with Import, Convention => Ada, Address => R (Idx)'Address;
                begin
                   if not {{ element.type_package }}.Validation.Valid_Le (Elem_Bytes, E_Field) then
-                     Errant_Field := Count * {{ element.type_model.num_fields }} + E_Field;
+                     Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) * {{ element.type_model.num_fields }} + E_Field;
                      return False;
                   end if;
                end;
-               Count := @ + 1;
             end loop;
          end if;
 {% else %}
@@ -263,19 +258,18 @@ package body {{ name }}.Validation is
 {% if element.format.length %}
             for Jdx in R (Idx)'Range loop
                if not R (Idx)(Jdx)'Valid then
-                  Errant_Field := Count + 1;
+                  Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) + 1;
                   pragma Annotate (GNATSAS, Intentional, "dead code", "some array elements may not be bit-constrained and thus will always be valid");
                   return False;
                end if;
             end loop;
 {% else %}
             if not R (Idx)'Valid then
-               Errant_Field := Count + 1;
+               Errant_Field := Unsigned_32 (Idx - Constrained_Index_Type'First) + 1;
                pragma Annotate (GNATSAS, Intentional, "dead code", "some array elements may not be bit-constrained and thus will always be valid");
                return False;
             end if;
 {% endif %}
-            Count := @ + 1;
          end loop;
 {% endif %}
 
