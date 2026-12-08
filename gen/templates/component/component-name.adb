@@ -938,7 +938,7 @@ package body Component.{{ name }} is
             Arg_Bytes : Arg_Deserializer.Byte_Array renames Cmd.Arg_Buffer (
                Cmd.Arg_Buffer'First .. Cmd.Arg_Buffer'First + Arg_Deserializer.Byte_Array'Length - 1
             );
-            Errant_Field : Unsigned_32 := 0;
+            Errant_Field : {{ command.type_package }}.Validation.Field_Number := {{ command.type_package }}.Validation.Field_Number'First;
             pragma Annotate (GNATSAS, Intentional, "unused assignment", "Sometimes the type can never be invalid, and in that case Errant_Field will never be needed.");
          begin
             -- Make sure the argument values are valid before deserialization.
@@ -995,7 +995,7 @@ package body Component.{{ name }} is
             Arg_Bytes : Arg_Deserializer.Byte_Array renames Cmd.Arg_Buffer (
                Cmd.Arg_Buffer'First .. Cmd.Arg_Buffer'First + Arg_Deserializer.Byte_Array'Length - 1
             );
-            Errant_Field : Unsigned_32 := 0;
+            Errant_Field : {{ command.type_package }}.Validation.Field_Number := {{ command.type_package }}.Validation.Field_Number'First;
             pragma Annotate (GNATSAS, Intentional, "unused assignment", "Sometimes the type can never be invalid, and in that case Errant_Field will never be needed.");
          begin
             -- Make sure the argument values are valid before deserialization.
@@ -1234,7 +1234,7 @@ package body Component.{{ name }} is
             Par_Bytes : Buffer_Deserializer.Byte_Array renames Par.Buffer (
                Par.Buffer'First .. Par.Buffer'First + Buffer_Deserializer.Byte_Array'Length - 1
             );
-            Errant_Field : Unsigned_32 := 0;
+            Errant_Field : {{ par.type_package }}.Validation.Field_Number := {{ par.type_package }}.Validation.Field_Number'First;
             pragma Annotate (GNATSAS, Intentional, "unused assignment", "Sometimes the type can never be invalid, and in that case Errant_Field will never be needed.");
          begin
             -- Make sure the parameter values are valid before deserialization.
