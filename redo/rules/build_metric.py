@@ -5,6 +5,7 @@ from util import target
 from util import filesystem
 from util import redo_arg
 from util import shell
+from util import linked_metric
 from base_classes.build_rule_base import build_rule_base
 from database.build_target_database import build_target_database
 from database.utility_database import utility_database
@@ -36,6 +37,61 @@ def _get_include_list():
     with utility_database() as db:
         build_path = db.get_source_build_path()
     return build_path
+
+
+def _linked_metrics(xml_file, sources, elf_file, output_prefix):
+    """
+    Return the text of the metrics of an executable without the subprogram
+    bodies that the linker removed from it. See util/linked_metric.py for
+    how these are found, from the XML output of gnatmetric for the sources.
+    They are listed in the file output_prefix.not_linked.txt.
+    """
+    linked = linked_metric.load_linked_lines(elf_file)
+    if not any(os.path.basename(source) in linked for source in sources):
+        return "Not available. The executable has no debug information for the sources analyzed.\n"
+    metrics = linked_metric.load_source_metrics(xml_file, linked)
+
+    not_linked_file = output_prefix + ".not_linked.txt"
+    with open(not_linked_file, "w") as f:
+        for m in metrics:
+            f.write("".join(line + "\n" for line in m.not_linked))
+
+    to_return = (
+        "The metrics above count every line of the sources analyzed. The linked metrics\n"
+        "below do not count the subprogram bodies that are not linked into the executable.\n"
+        "The bodies not counted are listed in:\n"
+        + not_linked_file + "\n"
+    )
+    autocode_regex = re.compile(r".*build/src/.*\.ad[sb]$")
+    autocode = [m for m in metrics if autocode_regex.match(m.source)]
+    handcode = [m for m in metrics if not autocode_regex.match(m.source)]
+    for name, group in (("Autocoded", autocode), ("Handcoded", handcode), ("Total", metrics)):
+        code_lines = sum(m.code_lines for m in group)
+        logical_sloc = sum(m.logical_sloc for m in group)
+        to_return += "\n" + name + ":\n"
+        to_return += "  code lines          : %d\n" % code_lines
+        to_return += "  linked code lines   : %d\n" % (
+            code_lines - sum(m.not_linked_code_lines for m in group)
+        )
+        to_return += "  logical SLOC        : %d\n" % logical_sloc
+        to_return += "  linked logical SLOC : %d\n" % (
+            logical_sloc - sum(m.not_linked_logical_sloc for m in group)
+        )
+    return to_return
+
+
+def _write_linked_metrics(xml_file, sources, elf_file, output_prefix):
+    """
+    Write the linked metrics of an executable. These are an addition to
+    the report, so a failure to produce them is reported in their place
+    and does not fail the build of the report.
+    """
+    try:
+        text = _linked_metrics(xml_file, sources, elf_file, output_prefix)
+    except Exception as e:
+        text = "Not available. " + type(e).__name__ + ": " + str(e) + "\n"
+        sys.stderr.write("Warning: linked metrics could not be produced for " + elf_file + ": " + str(e) + "\n")
+    sys.stdout.write("\nLinked Metrics:\n" + text)
 
 
 class build_metric(build_rule_base):
@@ -105,16 +161,18 @@ class build_metric(build_rule_base):
 
         def run_cmd(cmd, source, string=None):
             """
-            Helper which runs the gnat metric command in a way that allows
-            us to work around a problem when there is a large number of source
-            files.
-
-            Sometimes the number of arguments to gnatmetric can exceed the OS
-            limit. To avoid this, we put all the source files in a temporary
-            file and cat them into the command using "xargs".
+            Helper which runs the gnat metric command on a list of source
+            files. The list is passed in a file, since the number of
+            source files can exceed what fits on a command line.
             """
-            def do_run_cmd(cmd, string=None):
-                """Helper which actually runs the command."""
+            import tempfile
+
+            fd, path = tempfile.mkstemp()
+            try:
+                with os.fdopen(fd, "w") as tmp:
+                    # Write source files to temp file, one per line
+                    tmp.write("\n".join(source.split()) + "\n")
+                cmd += " --files=" + path
                 if string:
                     sys.stdout.write(string + "\n")
                 sys.stdout.write("Sources analyzed:\n")
@@ -123,17 +181,6 @@ class build_metric(build_rule_base):
                 sys.stdout.write("$ " + cmd + "\n\n")
                 sys.stdout.flush()
                 shell.run_command(cmd)
-
-            import tempfile
-
-            fd, path = tempfile.mkstemp()
-            try:
-                with os.fdopen(fd, "w") as tmp:
-                    # Write source files to temp file
-                    tmp.write(source)
-                # Construct the metrics command:
-                cmd = "cat " + path + " | xargs " + cmd
-                do_run_cmd(cmd, string)
             finally:
                 os.remove(path)
 
@@ -267,7 +314,16 @@ class build_metric(build_rule_base):
             if handcode_deps:
                 run_cmd(cmd, " ".join(handcode_deps), "\nHandcoded Metrics:")
             if deps:
-                run_cmd(cmd, " ".join(deps), "\nTotal Metrics:")
+                # The linked metrics are found from the XML output for all
+                # of the sources.
+                output_prefix = os.path.join(metric_dir, redo_no_txt_base)
+                xml_file = output_prefix + ".xml"
+                run_cmd(
+                    cmd + " --generate-xml-output --xml-file-name=" + xml_file,
+                    " ".join(deps),
+                    "\nTotal Metrics:",
+                )
+                _write_linked_metrics(xml_file, deps, elf_file, output_prefix)
         else:
             assert False, "Should never get here. This is a bug :("
 
