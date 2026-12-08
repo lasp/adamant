@@ -105,16 +105,18 @@ class build_metric(build_rule_base):
 
         def run_cmd(cmd, source, string=None):
             """
-            Helper which runs the gnat metric command in a way that allows
-            us to work around a problem when there is a large number of source
-            files.
-
-            Sometimes the number of arguments to gnatmetric can exceed the OS
-            limit. To avoid this, we put all the source files in a temporary
-            file and cat them into the command using "xargs".
+            Helper which runs the gnat metric command on a list of source
+            files. The list is passed in a file, since the number of
+            source files can exceed what fits on a command line.
             """
-            def do_run_cmd(cmd, string=None):
-                """Helper which actually runs the command."""
+            import tempfile
+
+            fd, path = tempfile.mkstemp()
+            try:
+                with os.fdopen(fd, "w") as tmp:
+                    # Write source files to temp file, one per line
+                    tmp.write("\n".join(source.split()) + "\n")
+                cmd += " --files=" + path
                 if string:
                     sys.stdout.write(string + "\n")
                 sys.stdout.write("Sources analyzed:\n")
@@ -123,17 +125,6 @@ class build_metric(build_rule_base):
                 sys.stdout.write("$ " + cmd + "\n\n")
                 sys.stdout.flush()
                 shell.run_command(cmd)
-
-            import tempfile
-
-            fd, path = tempfile.mkstemp()
-            try:
-                with os.fdopen(fd, "w") as tmp:
-                    # Write source files to temp file
-                    tmp.write(source)
-                # Construct the metrics command:
-                cmd = "cat " + path + " | xargs " + cmd
-                do_run_cmd(cmd, string)
             finally:
                 os.remove(path)
 
