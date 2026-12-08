@@ -11,6 +11,7 @@ from util import filesystem
 from util import redo
 from util import shell
 import re
+import fnmatch
 
 
 def _get_source_files(object_files):
@@ -119,6 +120,131 @@ def _is_test_code_warning(line):
     return False
 
 
+def _repository_roots(paths):
+    """
+    Return a dictionary from each path in paths to the root of the git
+    repository that holds it, or to None if it is not in a repository.
+    """
+    roots = {}
+    by_directory = {}
+    for path in paths:
+        directory = os.path.dirname(os.path.abspath(path))
+        if directory not in by_directory:
+            by_directory[directory] = filesystem.get_git_root(directory)
+        roots[path] = by_directory[directory]
+    return roots
+
+
+def _find_message_pattern_files(roots):
+    """
+    Find the GNAT SAS message pattern files of every repository in roots.
+    A repository provides its patterns in
+    redo/targets/gnatsas/*MessagePatterns.xml. The file named exactly
+    MessagePatterns.xml is a copy of the GNAT SAS default and is not
+    included.
+    """
+    pattern_files = []
+    for root in sorted(roots):
+        pattern_dir = os.path.join(root, "redo", "targets", "gnatsas")
+        if os.path.isdir(pattern_dir):
+            for name in sorted(os.listdir(pattern_dir)):
+                if name.endswith("MessagePatterns.xml") and name != "MessagePatterns.xml":
+                    pattern_files.append(os.path.join(pattern_dir, name))
+    return pattern_files
+
+
+def _limit_rules_to_repository(rules, repository, other_file_names, pattern_file):
+    """
+    Limit every rule in rules, the text of a message patterns file, to the
+    files of its own repository. All sources are analyzed from one
+    directory, so the name of a file is the only thing that tells GNAT SAS
+    which repository it came from. other_file_names names the analyzed
+    files that come from any other repository. A rule gets a complemented
+    File specifier for each of those files that its own File specifiers
+    match, so it can no longer match them. A rule whose File specifiers
+    match none of them is left as written. repository is the name of the
+    repository the rules belong to.
+    """
+    specifier = re.compile(r"<String_Specifier\b[^>]*>")
+
+    def limit_rule(match):
+        rule = match.group(0)
+        patterns = []
+        for tag in specifier.findall(rule):
+            if 'Name_Of_String_Attribute="File"' in tag and 'Complemented="YES"' not in tag:
+                patterns.append(re.search(r'String_To_Match="([^"]*)"', tag).group(1))
+        # Without a File specifier the rule would need to rule out every
+        # file of every other repository.
+        assert patterns, (
+            "Every rule in " + pattern_file + " needs a File specifier, so that it can be"
+            " limited to the files of its repository."
+        )
+        exclusions = "".join(
+            "\n    <String_Specifier\n"
+            '      Name_Of_String_Attribute="File"\n'
+            '      String_To_Match="' + file_name + '"\n'
+            '      Complemented="YES">\n'
+            "    </String_Specifier>"
+            for file_name in other_file_names
+            if all(fnmatch.fnmatchcase(file_name, pattern) for pattern in patterns)
+        )
+        if not exclusions:
+            return rule
+        # Say in the merged file what the added specifiers are for.
+        explanation = (
+            "\n    <!-- The analyze rule added the complemented File specifiers below. -->"
+            "\n    <!-- This rule belongs to " + repository + " and must only apply to its files. -->"
+            "\n    <!-- All sources are analyzed from one directory, so a file is only known -->"
+            "\n    <!-- by its name. Each file named below matches the File specifier of this -->"
+            "\n    <!-- rule but comes from another repository, so the rule must not match it. -->"
+        )
+        return rule.replace("<Message_Pattern>", "<Message_Pattern>" + explanation + exclusions)
+
+    return re.sub(r"<Message_Rule\b.*?</Message_Rule>", limit_rule, rules, flags=re.DOTALL)
+
+
+def _merge_message_pattern_files(pattern_files, global_pattern_file, roots, merged_file):
+    """
+    GNAT SAS accepts a single additional patterns file per project, so
+    write the rules of every file in pattern_files into merged_file. The
+    rules of global_pattern_file, the file the project names itself, apply
+    to every source. The rules of any other file apply only to the sources
+    that come from the repository that holds the patterns file. roots maps
+    each analyzed source to the root of its repository.
+    """
+    open_tag = "<Message_Probability_Rules>"
+    close_tag = "</Message_Probability_Rules>"
+    merged = ['<?xml version="1.0"?>', "", open_tag]
+    for pattern_file in pattern_files:
+        with open(pattern_file, "r") as f:
+            contents = f.read()
+        start = contents.index(open_tag) + len(open_tag)
+        end = contents.rindex(close_tag)
+        rules = contents[start:end].strip("\n")
+        merged.append("")
+        if pattern_file == global_pattern_file:
+            sys.stderr.write("Using GNAT SAS message patterns from " + pattern_file + "\n")
+            merged.append("<!-- Rules from " + pattern_file + " -->")
+        else:
+            root = filesystem.get_git_root(os.path.dirname(pattern_file))
+            sys.stderr.write(
+                "Using GNAT SAS message patterns from " + pattern_file
+                + ", limited to the files of " + os.path.basename(root) + "\n"
+            )
+            merged.append(
+                "<!-- Rules from " + pattern_file + ", limited to the files of "
+                + os.path.basename(root) + " -->"
+            )
+            other_file_names = sorted(
+                {os.path.basename(src) for src, src_root in roots.items() if src_root != root}
+            )
+            rules = _limit_rules_to_repository(rules, os.path.basename(root), other_file_names, pattern_file)
+        merged.append(rules)
+    merged.extend(["", close_tag, ""])
+    with open(merged_file, "w") as f:
+        f.write("\n".join(merged))
+
+
 def _analyze_ada_sources(source_files, base_dir, build_target, binary_mode=False):
     # Extract useful path info:
     build_dir = base_dir + os.sep + "build" + os.sep + "analyze"
@@ -196,6 +322,9 @@ def _analyze_ada_sources(source_files, base_dir, build_target, binary_mode=False
 
     # Copy all source and dependencies to a single analysis location. This is a
     # simple way to ensure analysis is only performed on the desired files.
+    # The sources must share one directory, since GNAT SAS only analyzes an
+    # instance of a generic when the body of the generic is in the same
+    # directory as the unit that instantiates it.
     import shutil
     src_dir = output_dir + os.sep + "src"
     shutil.rmtree(src_dir, ignore_errors=True)
@@ -278,6 +407,28 @@ def _analyze_ada_sources(source_files, base_dir, build_target, binary_mode=False
     # should work for any of the gpr files provided with Adamant
     # without issue.
     new_gpr_contents = modify_contents(gpr_contents, gpr_project_file)
+
+    # Every repository that contributes source provides its own message
+    # patterns. GNAT SAS takes one additional patterns file, so merge them
+    # and point the project at the merged file. The file the project names
+    # applies to every source, and the others to their own repository.
+    roots = _repository_roots(deps)
+    pattern_files = _find_message_pattern_files({root for root in roots.values() if root})
+    additional_patterns = re.search(r"for Additional_Patterns use([^;]*);", new_gpr_contents)
+    if pattern_files and additional_patterns:
+        named_path = re.findall(r'"([^"]*)"', additional_patterns.group(1))[-1]
+        global_pattern_files = [f for f in pattern_files if f.endswith(named_path)]
+        assert len(global_pattern_files) == 1, (
+            "Expected to find the patterns file that " + gpr_project_file + " names."
+        )
+        merged_patterns_file = "MergedMessagePatterns.xml"
+        _merge_message_pattern_files(
+            pattern_files, global_pattern_files[0], roots, os.path.join(src_dir, merged_patterns_file)
+        )
+        new_gpr_contents = new_gpr_contents.replace(
+            additional_patterns.group(0),
+            'for Additional_Patterns use "' + merged_patterns_file + '";',
+        )
 
     # Open the file in write mode
     gnatsas_gpr_file = os.path.join(src_dir, os.path.basename(gpr_project_file))
