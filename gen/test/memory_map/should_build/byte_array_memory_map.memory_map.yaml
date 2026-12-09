@@ -1,0 +1,28 @@
+---
+description: A memory map that holds byte arrays. This should compile without error.
+with:
+  - Always_Valid_Nested
+  - Compiler_Sized
+start_address: 0x5000000
+length: 64
+items:
+  - name: Raw
+    description: A byte array with a length the model knows.
+    type: Basic_Types.Byte_Array
+    length: 10
+  - name: Single
+    description: A byte array that is one byte long.
+    type: Basic_Types.Byte_Array
+    length: 1
+  - name: Sized_By_Constant
+    description: A byte array with a length only the compiler knows, so its reserved size is given. It is placed at the first aligned address after the item before it.
+    type: Basic_Types.Byte_Array
+    length: Always_Valid_Nested.Size_In_Bytes + 2
+    reserved_size: 13
+    alignment: 4
+  - name: Sized_By_Compiler
+    description: A byte array as long as a type that has no model, so only the compiler knows its length.
+    type: Basic_Types.Byte_Array
+    length: Compiler_Sized.T'Max_Size_In_Storage_Elements
+    reserved_size: 16
+    address: 0x5000020

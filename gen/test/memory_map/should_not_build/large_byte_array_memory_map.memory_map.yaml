@@ -1,0 +1,11 @@
+---
+description: A memory map with a byte array whose length only the compiler knows and that is longer than the size reserved for it. The compiler should reject it.
+with:
+  - Always_Valid_Simple
+start_address: 0x2000000
+length: 1024
+items:
+  - name: First_Item
+    type: Basic_Types.Byte_Array
+    length: Always_Valid_Simple.Size_In_Bytes + 6
+    reserved_size: 12

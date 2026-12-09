@@ -1,0 +1,8 @@
+---
+description: A memory map with an alignment of zero. The model should reject it.
+start_address: 0x2000000
+length: 1024
+alignment: 0
+items:
+  - name: First_Item
+    type: Always_Valid_Simple.T

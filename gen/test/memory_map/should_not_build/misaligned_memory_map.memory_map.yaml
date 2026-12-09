@@ -1,0 +1,9 @@
+---
+description: A memory map with an item whose address is not a multiple of its alignment. The model should reject it.
+start_address: 0x2000000
+length: 1024
+items:
+  - name: First_Item
+    type: Always_Valid_Simple.T
+    address: 0x2000002
+    alignment: 4

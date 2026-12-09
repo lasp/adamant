@@ -23,10 +23,19 @@ mapping:
   start_address:
     type: int
     required: True
-  # The length of this memory map region.
+  # The length of this memory map region, in bytes.
   length:
     type: int
     required: True
+  # The alignment, in bytes, of items that have no address and no alignment
+  # of their own. Such an item is placed at the first address after the item
+  # listed before it that is a multiple of the alignment. The alignment must
+  # be a power of two: 1 aligns an item to a byte, 2 to 16 bits, 4 to 32
+  # bits, and so on. If not specified the alignment is 1, so items are laid
+  # out one after another.
+  alignment:
+    type: int
+    required: False
   # List of items to include in the memory map.
   items:
     seq:
@@ -40,18 +49,47 @@ mapping:
           description:
             type: str
             required: False
-          # The type of the item. Using a packed record or packed
-          # array type is recommended here.
+          # The type of the item. This is either a packed record or packed
+          # array type, such as My_Record.T, or Basic_Types.Byte_Array. Every
+          # bit pattern of a packed type must be a valid value, which is
+          # checked when the memory map is compiled.
           type:
             type: str
             required: True
-          # The alignment of an item. If not specified the default
-          # value is an alignment of 1, which means the item starts
-          # on a byte boundary.
-          #alignment:
-          #  type: int
-          #  required: False
-          #  default: 1
+          # The length of a Basic_Types.Byte_Array item, in bytes. This is
+          # required for a byte array and not allowed for a packed type. It
+          # is an integer, or an Ada expression such as the name of a
+          # constant. A package named by an expression must be listed in
+          # "with".
+          length:
+            type: text
+            required: False
+          # The address of the item. If not specified the item is placed at
+          # the first aligned address after the item listed before it, and
+          # after any padding that item has.
+          address:
+            type: int
+            required: False
+          # The number of bytes reserved for the item, which must be at
+          # least the size of its type. If not specified the size of the
+          # type is reserved. A byte array whose length is an expression
+          # must specify this, and the compiler checks that the array fits.
+          reserved_size:
+            type: int
+            required: False
+          # The number of bytes after the reserved size of the item that no
+          # other item may use. If not specified there are none.
+          padding:
+            type: int
+            required: False
+          # The alignment of the item, in bytes, which must be a power of
+          # two like the alignment of the memory map. This is used to place
+          # an item that has no address. An address given together with an
+          # alignment must be a multiple of it. If not specified the
+          # alignment of the memory map is used.
+          alignment:
+            type: int
+            required: False
           # The value of the item. This is usually left unspecified, but may
           # be required in special circumstances where you want to initialize
           # some value in non-volatile storage at every boot.
