@@ -7,6 +7,7 @@ from util import error
 from util import shell
 from util import filesystem
 from util import target as tgt
+from util import skip
 from base_classes.build_rule_base import build_rule_base
 
 
@@ -46,14 +47,20 @@ class build_coverage(build_rule_base):
                 + "'. A test.adb must exist."
             )
 
+        # Check if the project skips this test:
+        if skip.is_skipped("coverage", directory):
+            return
+
         # Build files:
         binary_src_dir = redo_arg.get_src_dir(binary)
         redo.redo_ifchange(binary)
 
         # Try/catch test command so we can get a coverage report even for a failing test.
+        # The test itself is not skipped.
         exit_code = 0
         try:
-            redo.redo(binary_src_dir + os.sep + "test")
+            with skip.turned_off():
+                redo.redo(binary_src_dir + os.sep + "test")
         except BaseException:
             exit_code = 1
 
