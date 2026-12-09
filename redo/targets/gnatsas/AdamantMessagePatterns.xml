@@ -858,4 +858,35 @@
   </Message_Pattern>
 </Message_Rule>
 
+<!--156-->
+<!-- Suppress the suspicious precondition reported for the generated parameter -->
+<!-- fetch dispatch. The base package looks up the fetch handler of a parameter -->
+<!-- in a constant table indexed by the local parameter id and calls through it. -->
+<!-- The id is checked against the range of the enumeration just before the -->
+<!-- lookup, and the enumeration has one contiguous value per parameter, so the -->
+<!-- index does have a contiguous range. The message names the generated table, -->
+<!-- and it follows the call up into the implementation of a component that -->
+<!-- overrides the parameter update connector, so implementation files are -->
+<!-- included. The rule matches the range kind of suspicious precondition, which -->
+<!-- is the kind this message has, and the table itself. Example: -->
+<!-- medium warning: suspicious precondition: precondition for -->
+<!-- ((Fetch_A'Access, Fetch_B'Access, Fetch_C'Access))(-(Self.Parameter_Id_Base - Par.Header.Id)) -->
+<!-- does not have a contiguous range of values -->
+<Message_Rule Matching_Probability="SUPPRESSED">
+  <Message_Pattern>
+    <String_Specifier
+      Name_Of_String_Attribute="Check_Kind"
+      String_To_Match="SUSPICIOUS_RANGE_PRECONDITION_WARNING">
+    </String_Specifier>
+    <String_Specifier
+      Name_Of_String_Attribute="File"
+      String_To_Match="component-*.adb">
+    </String_Specifier>
+    <String_Specifier
+      Name_Of_String_Attribute="Text"
+      String_To_Match="*((Fetch_*'Access*">
+    </String_Specifier>
+  </Message_Pattern>
+</Message_Rule>
+
 </Message_Probability_Rules>

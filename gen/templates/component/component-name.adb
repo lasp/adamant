@@ -233,6 +233,8 @@ package body Component.{{ name }} is
 {% endfor %}
       -- Check the resulting values against the component's parameter validation:
       Self.Assert_Valid_Parameter_Defaults;
+      pragma Annotate (GNATSAS, Intentional, "precondition",
+         "The default values come from the assembly and are asserted to be valid at initialization by design.");
    end Set_Parameter_Defaults;
 
 {% endif %}
@@ -1257,6 +1259,8 @@ package body Component.{{ name }} is
                -- Create a poly type with the invalid parameter and send it to the handler.
                declare
                   P_Type : constant Basic_Types.Poly_Type := {{ par.type_package }}.Validation.Get_Field (Par_Bytes, Errant_Field);
+                  pragma Annotate (GNATSAS, False_Positive, "precondition",
+                     "The sender of the parameter fills the buffer up to Buffer_Length, which was checked above.");
                begin
                   -- Call up to the Parameter_Invalid function for handling.
                   Base_Instance'Class (Self).Invalid_Parameter (Par, Errant_Field, P_Type);
