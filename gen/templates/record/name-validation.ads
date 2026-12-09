@@ -17,16 +17,21 @@ package {{ name }}.Validation is
    pragma Compile_Time_Error ({{ num_fields }} > Interfaces.Unsigned_32'Last,
       "The autocoded validation functions assume a field size that can fit in 32-bits. This record's field size is too large. Please write this file by hand.");
 
+   -- The number of a field of this record. Fields are numbered from 1, and
+   -- a field of a packed type takes one number for each of its own fields.
+   subtype Field_Number is Interfaces.Unsigned_32 range 1 .. {{ num_fields }};
+
    -- Return True if the packed record is valid. The function performs
    -- range checks on all the fields of the record. If a field is invalid,
-   -- False is returned and the Errant_Field parameter is filled in with a
-   -- Natural specifying which field was out of range.
+   -- False is returned and the Errant_Field parameter is filled in with the
+   -- number of the field that was out of range. Errant_Field has no meaning
+   -- when True is returned.
 {% if endianness in ["either", "big"] %}
-   function Valid (Bytes : in Serialization.Byte_Array; Errant_Field : out Interfaces.Unsigned_32) return Boolean
+   function Valid (Bytes : in Serialization.Byte_Array; Errant_Field : out Field_Number) return Boolean
       with Side_Effects;
 {% endif %}
 {% if endianness in ["either", "little"] %}
-   function Valid_Le (Bytes : in Serialization_Le.Byte_Array; Errant_Field : out Interfaces.Unsigned_32) return Boolean
+   function Valid_Le (Bytes : in Serialization_Le.Byte_Array; Errant_Field : out Field_Number) return Boolean
       with Side_Effects;
 {% endif %}
 
@@ -37,10 +42,10 @@ package {{ name }}.Validation is
    -- with the Valid functions above to create useful error messages for an invalid
    -- type:
 {% if endianness in ["either", "big"] %}
-   function Get_Field (Bytes : in Serialization.Byte_Array; Field : in Interfaces.Unsigned_32) return Basic_Types.Poly_Type;
+   function Get_Field (Bytes : in Serialization.Byte_Array; Field : in Field_Number) return Basic_Types.Poly_Type;
 {% endif %}
 {% if endianness in ["either", "little"] %}
-   function Get_Field_Le (Bytes : in Serialization_Le.Byte_Array; Field : in Interfaces.Unsigned_32) return Basic_Types.Poly_Type;
+   function Get_Field_Le (Bytes : in Serialization_Le.Byte_Array; Field : in Field_Number) return Basic_Types.Poly_Type;
 {% endif %}
 
 end {{ name }}.Validation;

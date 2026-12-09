@@ -224,6 +224,10 @@ begin
       pragma Assert (not Enum_Array.Validation.Valid (Enum_Inv, Ignore, Enum_Mut'First, Enum_Mut'Last), "Enum is valid, but should not be 5.");
       pragma Assert (not Enum_Array.Validation.Valid (Enum_Inv, Ignore, Enum_Mut'First, Enum_Mut'Last), "Enum is valid, but should not be 6.");
       pragma Assert (not Enum_Array.Validation.Valid (Enum_Inv, Ignore, Enum_Mut'Last - 2, Enum_Mut'Last), "Enum is valid, but should not be 7.");
+      -- A field keeps its number when only a portion of the array is checked.
+      pragma Assert (not Enum_Array.Validation.Valid (Enum_Inv, Field_Number, Enum_Mut'Last - 2, Enum_Mut'Last), "Enum is valid, but should not be 8.");
+      pragma Assert (Field_Number = 4, "Enum portion field_Number is wrong. " & Natural'Image (Natural (Field_Number)));
+      pragma Assert (Enum_Array.Validation.Get_Field (Enum_Inv, Field_Number) = [0, 0, 0, 00, 0, 0, 0, 04], "Enum portion polytype field is wrong.");
    end;
    Put_Line ("passed.");
 

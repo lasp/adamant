@@ -6,7 +6,7 @@ fields:
     type: Parameter_Types.Parameter_Id
     format: U16
   - name: Errant_Field_Number
-    description: The field that was invalid. 1 is the first field, 0 means unknown field, 2**32 means that the length field of the parameter was invalid.
+    description: The field that was invalid. 1 is the first field. 0 means the parameter is not a packed type and has no fields. If the validity check itself raised, the first field is reported. 2**32 means that the length field of the parameter was invalid.
     type: Interfaces.Unsigned_32
     format: U32
   - name: Errant_Field
