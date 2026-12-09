@@ -6749,6 +6749,20 @@ Adamant provides a generator tailored to creating memory maps of packed types (\
 
 As can be seen, we provide a \texttt{start\_address} and a \texttt{length} for the memory region devoted to this memory map. Following, we specify each item to include in the store by denoting its \texttt{name}, \texttt{type}, and an optional \texttt{description}. Creating this model file provides us with many new build targets which can be seen by running \texttt{redo what}.
 
+The layout of the items can be controlled with a few optional fields. Each item is placed at the first aligned address after the item listed before it. The \texttt{alignment} of the memory map, or of an individual item, sets the number of bytes that the address of the item must be a multiple of. An alignment must be a power of two, so 1 aligns an item to a byte, 2 to 16 bits, and 4 to 32 bits. An item can reserve more bytes than its type needs by providing a \texttt{reserved\_size}, which leaves room for the type to grow without moving the items listed after it. The model checks that every item, with the bytes it reserves, fits within the memory region. \\
+
+Besides a packed type, an item may be a \texttt{Basic\_Types.Byte\_Array}, which suits memory that a component manages as raw bytes, such as a stored parameter table. A byte array item provides a \texttt{length}, which is either a number of bytes or an Ada expression, such as the name of a constant declared in a package listed in \texttt{with}. The model cannot evaluate an expression, so such an item must also provide a \texttt{reserved\_size}, and the compiler checks that the array fits within it. The expression may be the size of a type that has no model, such as \texttt{My\_Type'Object\_Size / 8}, the number of bytes in an object of that type. An object of that type can then be declared at the address of the item, which the memory map provides as a constant. The generated check covers only the expression in the \texttt{length}, and nothing ties it to the type of that object, so declare a check on the object beside it, i.e.
+
+\vspace{5mm} %5mm vertical space
+\begin{minted}{ada}
+My_Object : My_Type
+   with Import, Convention => Ada, Address => My_Map.My_Item_Address;
+pragma Compile_Time_Error (My_Object'Size > My_Map.My_Item_Reserved_Size * 8, "My_Object does not fit in My_Item");
+\end{minted}
+\vspace{5mm} %5mm vertical space
+
+The constants of the memory map are of type \texttt{Interfaces.Unsigned\_32}, so the operators of that type must be visible where the check is declared, for example through \texttt{use type Interfaces.Unsigned\_32}. The memory map model schema describes each of the fields of an item. \\
+
 \vspace{5mm} %5mm vertical space
 \begin{minted}{text}
 > redo what
@@ -6790,9 +6804,9 @@ The generated specification files is shown below: \\
 \textit{nonvolatile\_store.ads}:
 \adacodef{../example_architecture/memory_map/build/src/nonvolatile_store.ads}
 
-In the package, many useful constants are declared at the top which specify the boundaries of the memory map. The second section declares each item. The address of each item is based off of the address of the item previous to it. The third second declares a set of access types that refer to the types declared in the second section. These types of accesses are not allowed within SPARK, so they are declared with \texttt{SPARK\_Mode => Off}. The final section specifies a myriad of \texttt{Compile\_Time\_Error} calls which employs the compiler to check the work of the generator to make sure that no memory regions overlap or exceed the region bounds. These global variables may now be safely used within the system, usually provided to components as part of their initialization. \\
+The package opens with a comment that describes every byte of the memory region in address order: the bytes reserved for each item and how many of them its type uses, the alignment gap before an item, and the free bytes after the last item. Below it, the first section declares many useful constants which specify the boundaries of the memory map. The second section declares each item at its address, with constants for the size of its type and the number of bytes reserved for it. The third section declares a set of access types that refer to the types declared in the second section. These types of accesses are not allowed within SPARK, so they are declared with \texttt{SPARK\_Mode => Off}. The final section specifies a myriad of \texttt{Compile\_Time\_Error} calls which employs the compiler to check the work of the generator to make sure that no memory regions overlap or exceed the region bounds. These global variables may now be safely used within the system, usually provided to components as part of their initialization. \\
 
-We can also build PDF and HTML documentation to view the memory map definition in a human readable manner. To build HTML documentation run:
+We can also build PDF and HTML documentation to view the memory map definition in a human readable manner. Both show the layout from the comment at the top of the package as a table, with a row for each item, alignment gap, and run of free bytes. To build HTML documentation run:
 
 \vspace{5mm} %5mm vertical space
 \begin{minted}{text}
