@@ -1,8 +1,8 @@
 import os.path
 import sys
-from util import redo
 from util import error
 from util import filesystem
+from util import skip
 from base_classes.build_rule_base import build_rule_base
 from shutil import copytree
 
@@ -14,9 +14,11 @@ GREEN = "\033[32m"
 if "REDO_STYLE_ALL_NO_COLOR" in os.environ and os.environ["REDO_STYLE_ALL_NO_COLOR"]:
     PASSED = "PASSED"
     FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
 else:
     PASSED = BOLD + GREEN + "PASSED" + NO_COLOR
     FAILED = BOLD + RED + "FAILED" + NO_COLOR
+    SKIPPED = BOLD + "SKIPPED" + NO_COLOR
 
 
 class build_style_all(build_rule_base):
@@ -24,6 +26,8 @@ class build_style_all(build_rule_base):
     This build rule looks for source code in the directory
     it is passed and recursively below. It then runs redo style
     prints a report to the terminal as the style checks are run.
+    A directory that the project skips is reported as SKIPPED, see
+    redo/util/skip.py.
     """
 
     def _write_to_both(self, message):
@@ -112,7 +116,10 @@ class build_style_all(build_rule_base):
             try:
                 style_run_log = os.path.join(log_dir, rel_test.replace(os.sep, "_") + ".log")
                 with open(style_run_log, "w") as log:
-                    redo.redo(os.path.join(test, "style"), stdout=sys.stderr, stderr=log)
+                    skipped = skip.run(os.path.join(test, "style"), log)
+                if skipped:
+                    self._write_to_both(" " + SKIPPED + "\n")
+                    continue
 
                 # See if there is anything in the log file:
                 style_log = os.path.join(
