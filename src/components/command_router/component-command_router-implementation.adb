@@ -165,6 +165,12 @@ package body Component.Command_Router.Implementation is
       use Command_Types;
       The_Time : constant Sys_Time.T := Self.Sys_Time_T_Get;
    begin
+      -- Ignore any response with the no response source ID. The sender of that command asked
+      -- for no response, so there is nothing to forward or report.
+      if Arg.Source_Id = No_Response_Source_Id then
+         return;
+      end if;
+
       -- If the command response source id is not equal to zero, then we need to forward this command
       -- response to the source component that sent the command. We want to do this first, since this is
       -- this is the highest priority item in this function call.

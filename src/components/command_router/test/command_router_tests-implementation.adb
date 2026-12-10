@@ -800,6 +800,25 @@ package body Command_Router_Tests.Implementation is
       Natural_Assert.Eq (Self.Tester.Dispatch_All, 6);
       Natural_Assert.Eq (T.Invalid_Command_Source_Id_History.Get_Count, 2);
       Natural_Assert.Eq (T.Command_Response_T_To_Forward_Recv_Sync_History.Get_Count, 4);
+
+      -- Send command responses with the no response source ID. Expect them to be ignored:
+      -- nothing forwarded, no event sent, and no data product updated.
+      T.Event_T_Recv_Sync_History.Clear;
+      T.Data_Product_T_Recv_Sync_History.Clear;
+      T.Command_Response_T_Send ((Source_Id => Command_Types.No_Response_Source_Id, Registration_Id => 2, Command_Id => 27, Status => Success));
+      T.Command_Response_T_Send ((Source_Id => Command_Types.No_Response_Source_Id, Registration_Id => 3, Command_Id => 15, Status => Failure));
+      T.Command_Response_T_Send ((Source_Id => Command_Types.No_Response_Source_Id, Registration_Id => 3, Command_Id => 15, Status => Dropped));
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 3);
+      Natural_Assert.Eq (T.Event_T_Recv_Sync_History.Get_Count, 0);
+      Natural_Assert.Eq (T.Data_Product_T_Recv_Sync_History.Get_Count, 0);
+      Natural_Assert.Eq (T.Command_Response_T_To_Forward_Recv_Sync_History.Get_Count, 4);
+
+      -- A source ID registration with the no response source ID is ignored too, so the
+      -- command router never takes that source ID as its own.
+      T.Command_Response_T_Send ((Source_Id => Command_Types.No_Response_Source_Id, Registration_Id => 0, Command_Id => 0, Status => Register_Source));
+      Natural_Assert.Eq (Self.Tester.Dispatch_All, 1);
+      Natural_Assert.Eq (T.Event_T_Recv_Sync_History.Get_Count, 0);
+      Natural_Assert.Eq (T.Data_Product_T_Recv_Sync_History.Get_Count, 0);
    end Test_Command_Response_Forwarding;
 
    overriding procedure Test_Command_Response_Forwarding_Dropped (Self : in out Instance) is
