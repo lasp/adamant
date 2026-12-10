@@ -27,6 +27,7 @@ with Parameters_Memory_Region_Release.Assertion; use Parameters_Memory_Region_Re
 with Parameter_Enums;
 with Basic_Types;
 with Parameter_Operation_Status.Assertion; use Parameter_Operation_Status.Assertion;
+with Parameter_Component_Operation_Status.Assertion; use Parameter_Component_Operation_Status.Assertion;
 with Invalid_Parameter_Length.Assertion; use Invalid_Parameter_Length.Assertion;
 with Invalid_Command_Info.Assertion; use Invalid_Command_Info.Assertion;
 with Command_Header.Assertion; use Command_Header.Assertion;
@@ -760,7 +761,7 @@ package body Parameters_Tests.Implementation is
       -- Check events:
       Natural_Assert.Eq (T.Event_T_Recv_Sync_History.Get_Count, 4);
       Natural_Assert.Eq (T.Parameter_Update_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Update_Failed_History.Get (1), (Operation => Update, Status => Id_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Update_Failed_History.Get (1), (Operation => Update, Status => Id_Error, Component_Id => 1));
 
       -- A packet should not have been automatically dumped.
       Natural_Assert.Eq (T.Packet_T_Recv_Sync_History.Get_Count, 0);
@@ -866,9 +867,9 @@ package body Parameters_Tests.Implementation is
       Parameter_Operation_Status_Assert.Eq (T.Parameter_Stage_Failed_History.Get (1), (Operation => Stage, Status => Validation_Error, Id => 2));
       Parameter_Operation_Status_Assert.Eq (T.Parameter_Stage_Failed_History.Get (2), (Operation => Stage, Status => Validation_Error, Id => 1));
       Natural_Assert.Eq (T.Parameter_Validation_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Component_Id => 1));
       Natural_Assert.Eq (T.Parameter_Discard_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Discard_Failed_History.Get (1), (Operation => Discard, Status => Validation_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Discard_Failed_History.Get (1), (Operation => Discard, Status => Validation_Error, Component_Id => 1));
       Natural_Assert.Eq (T.Starting_Parameter_Table_Update_History.Get_Count, 1);
       Memory_Region_Assert.Eq (T.Starting_Parameter_Table_Update_History.Get (1), Region);
       Natural_Assert.Eq (T.Finished_Parameter_Table_Update_History.Get_Count, 1);
@@ -934,7 +935,7 @@ package body Parameters_Tests.Implementation is
       -- Check events:
       Natural_Assert.Eq (T.Event_T_Recv_Sync_History.Get_Count, 12);
       Natural_Assert.Eq (T.Parameter_Update_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Update_Failed_History.Get (1), (Operation => Update, Status => Id_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Update_Failed_History.Get (1), (Operation => Update, Status => Id_Error, Component_Id => 1));
       Natural_Assert.Eq (T.Parameter_Discard_Failed_History.Get_Count, 1);
       Natural_Assert.Eq (T.Dumping_Parameters_History.Get_Count, 1);
       Natural_Assert.Eq (T.Finished_Dumping_Parameters_History.Get_Count, 1);
@@ -1015,9 +1016,9 @@ package body Parameters_Tests.Implementation is
       Parameter_Operation_Status_Assert.Eq (T.Parameter_Stage_Failed_History.Get (1), (Operation => Stage, Status => Validation_Error, Id => 2));
       Parameter_Operation_Status_Assert.Eq (T.Parameter_Stage_Failed_History.Get (2), (Operation => Stage, Status => Validation_Error, Id => 1));
       Natural_Assert.Eq (T.Parameter_Validation_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Component_Id => 1));
       Natural_Assert.Eq (T.Parameter_Discard_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Discard_Failed_History.Get (1), (Operation => Discard, Status => Validation_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Discard_Failed_History.Get (1), (Operation => Discard, Status => Validation_Error, Component_Id => 1));
       Natural_Assert.Eq (T.Starting_Parameter_Table_Validate_History.Get_Count, 1);
       Memory_Region_Assert.Eq (T.Starting_Parameter_Table_Validate_History.Get (1), Region);
       Natural_Assert.Eq (T.Finished_Parameter_Table_Validate_History.Get_Count, 1);
@@ -1071,6 +1072,51 @@ package body Parameters_Tests.Implementation is
       Natural_Assert.Eq (T.Parameters_Memory_Region_Release_T_Recv_Sync_History.Get_Count, 2);
       Parameters_Memory_Region_Release_Assert.Eq (T.Parameters_Memory_Region_Release_T_Recv_Sync_History.Get (2), ((Address => Table'Address, Length => Table'Length), Crc_Error));
    end Test_Table_Validate_Error;
+
+   overriding procedure Test_Failure_Names_Component (Self : in out Instance) is
+      use Parameter_Enums.Parameter_Update_Status;
+      use Parameter_Enums.Parameter_Operation_Type;
+      use Parameter_Enums.Parameter_Table_Update_Status;
+      use Parameter_Enums.Parameter_Table_Operation_Type;
+      T : Component.Parameters.Implementation.Tester.Instance_Access renames Self.Tester;
+      -- Create a memory region that holds a valid parameter table.
+      Table : aliased Test_Parameter_Table_Record.Serialization.Byte_Array :=
+         Test_Parameter_Table_Record.Serialization.To_Byte_Array
+            ((Crc_Calculated => [0, 0], Header => (Crc_Table => [0, 0], Version => 1.0), Component_A_Parameter_I32 => (Value => 99), Component_C_The_Tick => ((3, 2), 8), Component_A_Parameter_U16 => (Value => 19), Component_B_Parameter_U16 => (Value => 21),
+               Component_B_Parameter_I32 => (Value => -22)));
+      Crc : constant Crc_16.Crc_16_Type := Crc_16.Compute_Crc_16 (Table (Table'First + Crc_16.Crc_16_Type'Length + Parameter_Table_Header.Crc_Section_Length .. Table'Last));
+      Region : constant Memory_Region.T := (Address => Table'Address + Crc_16.Crc_16_Type'Length, Length => Test_Parameter_Table_Record.Serialization.Serialized_Length - Crc_16.Crc_16_Type'Length);
+   begin
+      -- Set the CRC:
+      Table (Table'First + Crc_16.Crc_16_Type'Length .. Table'First + Crc_16.Crc_16_Type'Length + Parameter_Table_Header.Size_In_Bytes - 1) := Parameter_Table_Header.Serialization.To_Byte_Array ((Crc_Table => Crc, Version => 1.0));
+
+      -- Component_A is on index 1 of the parameter update connector and Component_B on index 2.
+      -- Validate the table with Component_A refusing the validation. The event carries index 1.
+      T.Component_A.Override_Parameter_Return (Status => Validation_Error, Length => 0, Only_On_Validate => True);
+      T.Parameters_Memory_Region_T_Send ((Region => Region, Operation => Validate));
+      Natural_Assert.Eq (T.Dispatch_All, 1);
+      T.Component_A.Disable_Parameter_Return_Override;
+      Natural_Assert.Eq (T.Parameter_Validation_Failed_History.Get_Count, 1);
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Component_Id => 1));
+
+      -- With Component_B refusing the validation the event carries index 2.
+      T.Component_B.Override_Parameter_Return (Status => Validation_Error, Length => 0, Only_On_Validate => True);
+      T.Parameters_Memory_Region_T_Send ((Region => Region, Operation => Validate));
+      Natural_Assert.Eq (T.Dispatch_All, 1);
+      T.Component_B.Disable_Parameter_Return_Override;
+      Natural_Assert.Eq (T.Parameter_Validation_Failed_History.Get_Count, 2);
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (2), (Operation => Validate, Status => Validation_Error, Component_Id => 2));
+
+      -- The same holds for an update that Component_B refuses.
+      T.Component_B.Override_Parameter_Return (Status => Id_Error, Length => 0, Only_On_Update => True);
+      T.Parameters_Memory_Region_T_Send ((Region => Region, Operation => Set));
+      Natural_Assert.Eq (T.Dispatch_All, 1);
+      T.Component_B.Disable_Parameter_Return_Override;
+      Natural_Assert.Eq (T.Parameter_Update_Failed_History.Get_Count, 1);
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Update_Failed_History.Get (1), (Operation => Update, Status => Id_Error, Component_Id => 2));
+      Natural_Assert.Eq (T.Finished_Parameter_Table_Update_History.Get_Count, 1);
+      Parameters_Memory_Region_Release_Assert.Eq (T.Finished_Parameter_Table_Update_History.Get (1), (Region, Parameter_Error));
+   end Test_Failure_Names_Component;
 
    overriding procedure Test_Table_Fetch_Error (Self : in out Instance) is
       use Parameter_Enums.Parameter_Update_Status;
@@ -1352,7 +1398,7 @@ package body Parameters_Tests.Implementation is
       -- Check events:
       Natural_Assert.Eq (T.Event_T_Recv_Sync_History.Get_Count, 1);
       Natural_Assert.Eq (T.Parameter_Validation_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Component_Id => 1));
       Boolean_Assert.Eq (T.Parameter_Discard_Failed_History.Is_Empty, True);
 
       -- Nothing was applied, so no packet and no data product:
@@ -1406,9 +1452,9 @@ package body Parameters_Tests.Implementation is
       -- Check events:
       Natural_Assert.Eq (T.Event_T_Recv_Sync_History.Get_Count, 6);
       Natural_Assert.Eq (T.Parameter_Validation_Failed_History.Get_Count, 2);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (2), (Operation => Validate, Status => Validation_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (2), (Operation => Validate, Status => Validation_Error, Component_Id => 1));
       Natural_Assert.Eq (T.Parameter_Discard_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Discard_Failed_History.Get (1), (Operation => Discard, Status => Id_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Discard_Failed_History.Get (1), (Operation => Discard, Status => Id_Error, Component_Id => 1));
 
       -- Still nothing new applied:
       Natural_Assert.Eq (T.Packet_T_Recv_Sync_History.Get_Count, 1);
@@ -1478,7 +1524,7 @@ package body Parameters_Tests.Implementation is
       T.Component_A.Disable_Parameter_Return_Override;
       Natural_Assert.Eq (T.Event_T_Recv_Sync_History.Get_Count, 8);
       Natural_Assert.Eq (T.Parameter_Validation_Failed_History.Get_Count, 1);
-      Parameter_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Id => 0));
+      Parameter_Component_Operation_Status_Assert.Eq (T.Parameter_Validation_Failed_History.Get (1), (Operation => Validate, Status => Validation_Error, Component_Id => 1));
       Boolean_Assert.Eq (T.Parameter_Discard_Failed_History.Is_Empty, True);
       Natural_Assert.Eq (T.Finished_Parameter_Table_Update_History.Get_Count, 1);
       Parameters_Memory_Region_Release_Assert.Eq (T.Finished_Parameter_Table_Update_History.Get (1), (Region, Parameter_Error));

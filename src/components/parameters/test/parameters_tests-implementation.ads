@@ -52,6 +52,10 @@ private
    -- failed table upload are discarded, so a later parameter update by command does
    -- not apply them.
    overriding procedure Test_Abandoned_Table_Discarded (Self : in out Instance);
+   -- This unit test tests that a failed validation or update of a component's
+   -- parameters is reported with the index of the connector that component is
+   -- connected to.
+   overriding procedure Test_Failure_Names_Component (Self : in out Instance);
    -- This unit test tests the behavior when fetching of the parameter table into a
    -- memory region fails.
    overriding procedure Test_Table_Fetch_Error (Self : in out Instance);

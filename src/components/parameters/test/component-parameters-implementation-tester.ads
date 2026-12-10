@@ -15,6 +15,7 @@ with Sys_Time.Representation;
 with Event;
 with Parameter_Table_Entry_Id.Representation;
 with Parameter_Operation_Status.Representation;
+with Parameter_Component_Operation_Status.Representation;
 with Invalid_Parameter_Length.Representation;
 with Parameter_Entry_Comparison.Representation;
 with Invalid_Parameter_Table_Entry_Length.Representation;
@@ -55,10 +56,10 @@ package Component.Parameters.Implementation.Tester is
    package Parameter_Update_Success_History_Package is new Printable_History (Parameter_Table_Entry_Id.T, Parameter_Table_Entry_Id.Representation.Image);
    package Parameter_Update_Id_Not_Recognized_History_Package is new Printable_History (Parameter_Table_Entry_Id.T, Parameter_Table_Entry_Id.Representation.Image);
    package Parameter_Stage_Failed_History_Package is new Printable_History (Parameter_Operation_Status.T, Parameter_Operation_Status.Representation.Image);
-   package Parameter_Update_Failed_History_Package is new Printable_History (Parameter_Operation_Status.T, Parameter_Operation_Status.Representation.Image);
-   package Parameter_Validation_Failed_History_Package is new Printable_History (Parameter_Operation_Status.T, Parameter_Operation_Status.Representation.Image);
+   package Parameter_Update_Failed_History_Package is new Printable_History (Parameter_Component_Operation_Status.T, Parameter_Component_Operation_Status.Representation.Image);
+   package Parameter_Validation_Failed_History_Package is new Printable_History (Parameter_Component_Operation_Status.T, Parameter_Component_Operation_Status.Representation.Image);
    package Parameter_Fetch_Failed_History_Package is new Printable_History (Parameter_Operation_Status.T, Parameter_Operation_Status.Representation.Image);
-   package Parameter_Discard_Failed_History_Package is new Printable_History (Parameter_Operation_Status.T, Parameter_Operation_Status.Representation.Image);
+   package Parameter_Discard_Failed_History_Package is new Printable_History (Parameter_Component_Operation_Status.T, Parameter_Component_Operation_Status.Representation.Image);
    package Parameter_Fetch_Length_Mismatch_History_Package is new Printable_History (Invalid_Parameter_Length.T, Invalid_Parameter_Length.Representation.Image);
    package Parameter_Fetch_Value_Mismatch_History_Package is new Printable_History (Parameter_Entry_Comparison.T, Parameter_Entry_Comparison.Representation.Image);
    package Parameter_Update_Length_Mismatch_History_Package is new Printable_History (Invalid_Parameter_Table_Entry_Length.T, Invalid_Parameter_Table_Entry_Length.Representation.Image);
@@ -194,15 +195,21 @@ package Component.Parameters.Implementation.Tester is
    overriding procedure Parameter_Update_Id_Not_Recognized (Self : in out Instance; Arg : in Parameter_Table_Entry_Id.T);
    -- A parameter value could not be updated.
    overriding procedure Parameter_Stage_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T);
-   -- A parameter value could not be updated.
-   overriding procedure Parameter_Update_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T);
-   -- A parameter value could not be validated.
-   overriding procedure Parameter_Validation_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T);
+   -- A component could not update to its staged parameters. The update is for all of
+   -- the parameters of the component at once, so the event reports the component by
+   -- the index of the Parameter_Update_T_Provide connector it is connected to.
+   overriding procedure Parameter_Update_Failed (Self : in out Instance; Arg : in Parameter_Component_Operation_Status.T);
+   -- A component found its staged parameters invalid. The validation is of all of
+   -- the parameters of the component together, so the event reports the component by
+   -- the index of the Parameter_Update_T_Provide connector it is connected to, not
+   -- the parameter that is invalid.
+   overriding procedure Parameter_Validation_Failed (Self : in out Instance; Arg : in Parameter_Component_Operation_Status.T);
    -- A parameter value could not be updated.
    overriding procedure Parameter_Fetch_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T);
    -- A component did not discard its staged parameters after a staging sequence was
-   -- abandoned.
-   overriding procedure Parameter_Discard_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T);
+   -- abandoned. The event reports the component by the index of the
+   -- Parameter_Update_T_Provide connector it is connected to.
+   overriding procedure Parameter_Discard_Failed (Self : in out Instance; Arg : in Parameter_Component_Operation_Status.T);
    -- A parameter was fetched but contained an unexpected length.
    overriding procedure Parameter_Fetch_Length_Mismatch (Self : in out Instance; Arg : in Invalid_Parameter_Length.T);
    -- Multiple parameters in a grouped entry were fetched and contained different

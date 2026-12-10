@@ -242,15 +242,20 @@ package body Component.Parameters.Implementation.Tester is
       Self.Parameter_Stage_Failed_History.Push (Arg);
    end Parameter_Stage_Failed;
 
-   -- A parameter value could not be updated.
-   overriding procedure Parameter_Update_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T) is
+   -- A component could not update to its staged parameters. The update is for all of
+   -- the parameters of the component at once, so the event reports the component by
+   -- the index of the Parameter_Update_T_Provide connector it is connected to.
+   overriding procedure Parameter_Update_Failed (Self : in out Instance; Arg : in Parameter_Component_Operation_Status.T) is
    begin
       -- Push the argument onto the test history for looking at later:
       Self.Parameter_Update_Failed_History.Push (Arg);
    end Parameter_Update_Failed;
 
-   -- A parameter value could not be validated.
-   overriding procedure Parameter_Validation_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T) is
+   -- A component found its staged parameters invalid. The validation is of all of
+   -- the parameters of the component together, so the event reports the component by
+   -- the index of the Parameter_Update_T_Provide connector it is connected to, not
+   -- the parameter that is invalid.
+   overriding procedure Parameter_Validation_Failed (Self : in out Instance; Arg : in Parameter_Component_Operation_Status.T) is
    begin
       -- Push the argument onto the test history for looking at later:
       Self.Parameter_Validation_Failed_History.Push (Arg);
@@ -264,8 +269,9 @@ package body Component.Parameters.Implementation.Tester is
    end Parameter_Fetch_Failed;
 
    -- A component did not discard its staged parameters after a staging sequence was
-   -- abandoned.
-   overriding procedure Parameter_Discard_Failed (Self : in out Instance; Arg : in Parameter_Operation_Status.T) is
+   -- abandoned. The event reports the component by the index of the
+   -- Parameter_Update_T_Provide connector it is connected to.
+   overriding procedure Parameter_Discard_Failed (Self : in out Instance; Arg : in Parameter_Component_Operation_Status.T) is
    begin
       -- Push the argument onto the test history for looking at later:
       Self.Parameter_Discard_Failed_History.Push (Arg);

@@ -1,0 +1,15 @@
+---
+description: A record that reports the status of a parameter operation that is for all of the parameters of a component at once, and the component it was sent to.
+fields:
+  - name: Operation
+    description: The parameter operation that was performed.
+    type: Parameter_Enums.Parameter_Operation_Type.E
+    format: E8
+  - name: Status
+    description: The parameter return status.
+    type: Parameter_Enums.Parameter_Update_Status.E
+    format: E8
+  - name: Component_Id
+    description: The index of the Parameter_Update_T_Provide connector that the destination component is connected to.
+    type: Connector_Types.Connector_Index_Type
+    format: U16

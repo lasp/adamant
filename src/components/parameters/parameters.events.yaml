@@ -10,17 +10,17 @@ events:
     description: A parameter value could not be updated.
     param_type: Parameter_Operation_Status.T
   - name: Parameter_Update_Failed
-    description: A parameter value could not be updated.
-    param_type: Parameter_Operation_Status.T
+    description: A component could not update to its staged parameters. The update is for all of the parameters of the component at once, so the event reports the component by the index of the Parameter_Update_T_Provide connector it is connected to.
+    param_type: Parameter_Component_Operation_Status.T
   - name: Parameter_Validation_Failed
-    description: A parameter value could not be validated.
-    param_type: Parameter_Operation_Status.T
+    description: A component found its staged parameters invalid. The validation is of all of the parameters of the component together, so the event reports the component by the index of the Parameter_Update_T_Provide connector it is connected to, not the parameter that is invalid.
+    param_type: Parameter_Component_Operation_Status.T
   - name: Parameter_Fetch_Failed
     description: A parameter value could not be updated.
     param_type: Parameter_Operation_Status.T
   - name: Parameter_Discard_Failed
-    description: A component did not discard its staged parameters after a staging sequence was abandoned.
-    param_type: Parameter_Operation_Status.T
+    description: A component did not discard its staged parameters after a staging sequence was abandoned. The event reports the component by the index of the Parameter_Update_T_Provide connector it is connected to.
+    param_type: Parameter_Component_Operation_Status.T
   - name: Parameter_Fetch_Length_Mismatch
     description: A parameter was fetched but contained an unexpected length.
     param_type: Invalid_Parameter_Length.T
