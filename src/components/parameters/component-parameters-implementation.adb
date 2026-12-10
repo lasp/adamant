@@ -360,7 +360,6 @@ package body Component.Parameters.Implementation is
       Self : in out Instance;
       Component_Id : in Connector_Types.Connector_Index_Type;
       Operation : in Parameter_Enums.Parameter_Operation_Type.E;
-      Return_Id : out Parameter_Types.Parameter_Id;
       Param : in Parameter.T := (Header => (Id => 0, Buffer_Length => 0), Buffer => [others => 0])
    ) return Parameter_Enums.Parameter_Update_Status.E is
       use Parameter_Enums.Parameter_Update_Status;
@@ -377,9 +376,6 @@ package body Component.Parameters.Implementation is
    begin
       -- Send the parameter fetch request to the appropriate component:
       Self.Parameter_Update_T_Provide (Idx, Param_Validate);
-
-      -- Set the return ID, used for events by caller.
-      Return_Id := Param_Validate.Param.Header.Id;
 
       return Param_Validate.Status;
    end Send_Parameter_Operation;
@@ -398,16 +394,15 @@ package body Component.Parameters.Implementation is
          := Value (Param.Buffer'First .. Param.Buffer'First + Param_Length - 1);
 
       declare
-         Return_Id : Parameter_Types.Parameter_Id;
          Status : constant Parameter_Enums.Parameter_Update_Status.E :=
-            Self.Send_Parameter_Operation (Param_Entry.Component_Id, Stage, Return_Id, Param);
+            Self.Send_Parameter_Operation (Param_Entry.Component_Id, Stage, Param);
       begin
          -- Make sure the status is successful. If it is not, then produce an event.
          if Status /= Success then
             Self.Event_T_Send_If_Connected (Self.Events.Parameter_Stage_Failed (Self.Sys_Time_T_Get, (
                Operation => Stage,
                Status => Status,
-               Id => Return_Id)
+               Id => Param_Entry.Id)
             ));
          end if;
 
@@ -420,15 +415,14 @@ package body Component.Parameters.Implementation is
       use Parameter_Enums.Parameter_Update_Status;
       use Parameter_Enums.Parameter_Operation_Type;
 
-      Return_Id : Parameter_Types.Parameter_Id;
-      Status : constant Parameter_Enums.Parameter_Update_Status.E := Self.Send_Parameter_Operation (Component_Id, Validate, Return_Id);
+      Status : constant Parameter_Enums.Parameter_Update_Status.E := Self.Send_Parameter_Operation (Component_Id, Validate);
    begin
       -- Make sure the status is successful. If it is not, then produce an event.
       if Status /= Success then
          Self.Event_T_Send_If_Connected (Self.Events.Parameter_Validation_Failed (Self.Sys_Time_T_Get, (
             Operation => Validate,
             Status => Status,
-            Id => Return_Id
+            Component_Id => Component_Id
          )));
       end if;
 
@@ -440,15 +434,14 @@ package body Component.Parameters.Implementation is
       use Parameter_Enums.Parameter_Update_Status;
       use Parameter_Enums.Parameter_Operation_Type;
 
-      Return_Id : Parameter_Types.Parameter_Id;
-      Status : constant Parameter_Enums.Parameter_Update_Status.E := Self.Send_Parameter_Operation (Component_Id, Update, Return_Id);
+      Status : constant Parameter_Enums.Parameter_Update_Status.E := Self.Send_Parameter_Operation (Component_Id, Update);
    begin
       -- Make sure the status is successful. If it is not, then produce an event.
       if Status /= Success then
          Self.Event_T_Send_If_Connected (Self.Events.Parameter_Update_Failed (Self.Sys_Time_T_Get, (
             Operation => Update,
             Status => Status,
-            Id => Return_Id
+            Component_Id => Component_Id
          )));
       end if;
 
@@ -461,15 +454,14 @@ package body Component.Parameters.Implementation is
       use Parameter_Enums.Parameter_Update_Status;
       use Parameter_Enums.Parameter_Operation_Type;
 
-      Return_Id : Parameter_Types.Parameter_Id;
-      Status : constant Parameter_Enums.Parameter_Update_Status.E := Self.Send_Parameter_Operation (Component_Id, Discard, Return_Id);
+      Status : constant Parameter_Enums.Parameter_Update_Status.E := Self.Send_Parameter_Operation (Component_Id, Discard);
    begin
       -- Make sure the status is successful. If it is not, then produce an event.
       if Status /= Success then
          Self.Event_T_Send_If_Connected (Self.Events.Parameter_Discard_Failed (Self.Sys_Time_T_Get, (
             Operation => Discard,
             Status => Status,
-            Id => Return_Id
+            Component_Id => Component_Id
          )));
       end if;
 

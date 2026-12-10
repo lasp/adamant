@@ -27,6 +27,8 @@ tests:
     description: This unit test tests the behavior when a parameter updated by command fails the component's parameter validation. The command fails, the active value is unchanged, and the rejected value is not applied by a later update.
   - name: Test_Abandoned_Table_Discarded
     description: This unit test tests that values staged by a validate-only table operation or a failed table upload are discarded, so a later parameter update by command does not apply them.
+  - name: Test_Failure_Names_Component
+    description: This unit test tests that a failed validation or update of a component's parameters is reported with the index of the connector that component is connected to.
   - name: Test_Table_Fetch_Error
     description: This unit test tests the behavior when fetching of the parameter table into a memory region fails.
   - name: Test_Table_Fetch_Pointer_Unsupported
