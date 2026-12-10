@@ -58,6 +58,9 @@ package body Component.Command_Router.Implementation is
          end if;
       end loop;
 
+      -- The no response source ID is reserved, so it is never given to a command source:
+      pragma Assert (Self.Connector_Command_Response_T_To_Forward_Send'Length < Natural (No_Response_Source_Id), "There are too many command sources to give each a source ID below the reserved no response source ID.");
+
       -- Now provide the source IDs to all connected command source components:
       for Index in Self.Connector_Command_Response_T_To_Forward_Send'Range loop
          -- Send special command response that has the Register status set. This should indicate to the
