@@ -151,7 +151,7 @@ package body Component.Parameter_Table_Forwarder.Implementation is
       Stat : constant Command_Response_Status.E := Self.Execute_Command (Arg);
    begin
       -- Send the return status:
-      Self.Command_Response_T_Send_If_Connected ((Source_Id => Arg.Header.Source_Id, Registration_Id => Self.Command_Reg_Id, Command_Id => Arg.Header.Id, Status => Stat));
+      Self.Send_Command_Response (Arg, Stat);
    end Command_T_Recv_Async;
 
    overriding procedure Command_T_Recv_Async_Dropped (Self : in out Instance; Arg : in Command.T) is

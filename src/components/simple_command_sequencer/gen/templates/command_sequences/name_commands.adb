@@ -19,7 +19,7 @@ package body {{ name }}_Commands is
       Self.Id_Base := Id_Base;
    end Set_Id_Base;
 
-   procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Command_Source_Id) is
+   procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Routable_Command_Source_Id) is
    begin
       Self.Source_Id := Source_Id;
    end Set_Source_Id;

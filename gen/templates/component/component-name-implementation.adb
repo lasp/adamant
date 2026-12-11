@@ -65,7 +65,7 @@ package body Component.{{ name }}.Implementation is
    begin
 {% if connector.type == "Command.T" and commands and connector.kind not in ["return"] %}
       -- Send the return status:
-      Self.Command_Response_T_Send_If_Connected ((Source_Id => Arg.Header.Source_Id, Registration_Id => Self.Command_Reg_Id, Command_Id => Arg.Header.Id, Status => Stat));
+      Self.Send_Command_Response (Arg, Stat);
 {% elif connector.type == "Command_Response.T" and connector.kind in ["recv_async", "recv_sync"] %}
       -- If the status of the command response is a Register_Source status, then we need to set our command
       -- source id. Otherwise we should perform the action associated with receiving a command response.

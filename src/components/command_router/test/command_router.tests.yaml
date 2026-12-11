@@ -25,3 +25,5 @@ tests:
     description: This unit test makes sure that the component reports an event if a command response forward is dropped by a downstream component.
   - name: Test_Outgoing_Command_Dropped
     description: This unit test makes sure that the component reports an event if a command is dropped by a downstream component.
+  - name: Test_No_Response_Command
+    description: This unit test makes sure that a command sent with the no response source ID is executed and gets no command response.

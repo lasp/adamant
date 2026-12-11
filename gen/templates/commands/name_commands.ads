@@ -48,7 +48,12 @@ package {{ name }} is
    -----------------------------------------------
    not overriding function Get_Source_Id (Self : in out Instance) return Command_Types.Command_Source_Id
       with Inline => True;
-   not overriding procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Command_Source_Id)
+   not overriding procedure Set_Source_Id (Self : in out Instance; Source_Id : in Command_Types.Routable_Command_Source_Id)
+      with Inline => True;
+   -- Send the commands this instance creates with the no response source ID, so
+   -- the component that executes them sends no command response. Use this when
+   -- commanding a component directly, without a command router.
+   not overriding procedure Disable_Command_Responses (Self : in out Instance)
       with Inline => True;
 
    -----------------------------------------------

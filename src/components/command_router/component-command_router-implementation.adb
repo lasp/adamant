@@ -58,6 +58,9 @@ package body Component.Command_Router.Implementation is
          end if;
       end loop;
 
+      -- The no response source ID is reserved, so it is never given to a command source:
+      pragma Assert (Self.Connector_Command_Response_T_To_Forward_Send'Length < Natural (No_Response_Source_Id), "There are too many command sources to give each a source ID below the reserved no response source ID.");
+
       -- Now provide the source IDs to all connected command source components:
       for Index in Self.Connector_Command_Response_T_To_Forward_Send'Range loop
          -- Send special command response that has the Register status set. This should indicate to the
@@ -124,7 +127,7 @@ package body Component.Command_Router.Implementation is
       Stat : constant Command_Response_Status.E := Self.Execute_Command (Arg);
    begin
       -- Send the return status:
-      Self.Command_Response_T_Send_If_Connected ((Source_Id => Arg.Header.Source_Id, Registration_Id => Self.Command_Reg_Id, Command_Id => Arg.Header.Id, Status => Stat));
+      Self.Send_Command_Response (Arg, Stat);
    end Command_T_Recv_Async;
 
    -- Private subprogram which registers a command in the router's table:
@@ -162,6 +165,12 @@ package body Component.Command_Router.Implementation is
       use Command_Types;
       The_Time : constant Sys_Time.T := Self.Sys_Time_T_Get;
    begin
+      -- Ignore any response with the no response source ID. The sender of that command asked
+      -- for no response, so there is nothing to forward or report.
+      if Arg.Source_Id = No_Response_Source_Id then
+         return;
+      end if;
+
       -- If the command response source id is not equal to zero, then we need to forward this command
       -- response to the source component that sent the command. We want to do this first, since this is
       -- this is the highest priority item in this function call.

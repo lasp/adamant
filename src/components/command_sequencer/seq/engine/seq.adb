@@ -13,7 +13,7 @@ package body Seq is
       Self.Finish_Initialization;
    end Initialize;
 
-   procedure Set_Source_Id (Self : in out Engine; New_Id : in Command_Source_Id) is
+   procedure Set_Source_Id (Self : in out Engine; New_Id : in Routable_Command_Source_Id) is
    begin
       Self.Source_Id := New_Id;
       Self.Source_Id_Set := True;
