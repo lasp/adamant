@@ -4,6 +4,10 @@
 
 with Ada.Text_IO; use Ada.Text_IO;
 with Data_Product_Enums;
+with Data_Product;
+with Sys_Time;
+with Packed_F32;
+with Data_Dependency_Component_Data_Dependencies;
 
 package body Data_Dependency_Component_Tests.Implementation is
 
@@ -74,6 +78,29 @@ package body Data_Dependency_Component_Tests.Implementation is
       Put_Line ("Not available test...");
       Self.Tester.Tick_T_Send ((Time => (0, 0), Count => 0));
       Put_Line ("");
+
+      -- A data dependency that cannot be extracted leaves the value that was
+      -- passed in unchanged:
+      declare
+         use Data_Dependency_Component_Data_Dependencies;
+         Dependencies : Data_Dependency_Component_Data_Dependencies.Instance;
+         Ignore_Timestamp : Sys_Time.T;
+         Temp : Packed_F32.T := (Value => 5.0);
+         -- A temperature data product with the wrong length:
+         Product : constant Data_Product.T := (
+            Header => (Time => (0, 0), Id => Dependencies.Get_Temperature_Id, Buffer_Length => 0),
+            Buffer => [others => 0]
+         );
+         Extract_Status : constant Status := Dependencies.Extract_Temperature (
+            Product => Product,
+            Stale_Reference => (0, 0),
+            Timestamp => Ignore_Timestamp,
+            Item => Temp
+         );
+      begin
+         pragma Assert (Extract_Status = Length_Error);
+         pragma Assert (Temp.Value = 5.0);
+      end;
    end Unit_Test;
 
 end Data_Dependency_Component_Tests.Implementation;
