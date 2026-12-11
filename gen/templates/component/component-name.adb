@@ -1373,7 +1373,7 @@ package body Component.{{ name }} is
 
    -- Private helper functions to get data dependencies:
 {% for dd in data_dependencies %}
-   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Value : out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E is
+   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Value : in out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E is
       use Data_Product_Enums.Data_Dependency_Status;
       Id : constant Data_Product_Types.Data_Product_Id := Self.Data_Dependencies.Get_{{ dd.name }}_Id;
       Ret : constant Data_Product_Return.T := Base_Instance'Class (Self).Get_Data_Dependency (Id => Id);
@@ -1413,7 +1413,7 @@ package body Component.{{ name }} is
       end;
    end Get_{{ dd.name }};
 
-   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Value : out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E is
+   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Value : in out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E is
       Ignore : Sys_Time.T;
    begin
       return Self.Get_{{ dd.name }} (Stale_Reference, Ignore, Value);
