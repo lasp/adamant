@@ -708,10 +708,12 @@ private
    -------------------------------------------
    -- Private subprograms for data dependencies
    -------------------------------------------
-   -- Private helper functions to get data dependencies:
+   -- Private helper functions to get data dependencies. Value is updated when the
+   -- returned status is Success or Stale. Otherwise it is returned unchanged, so
+   -- the value passed in is the one the caller is left with.
 {% for dd in data_dependencies %}
-   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Value : out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E;
-   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Value : out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E
+   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Value : in out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E;
+   not overriding function Get_{{ dd.name }} (Self : in out Base_Instance; Stale_Reference : in Sys_Time.T; Value : in out {{ dd.type }}) return Data_Product_Enums.Data_Dependency_Status.E
       with Inline => True;
 {% endfor %}
 

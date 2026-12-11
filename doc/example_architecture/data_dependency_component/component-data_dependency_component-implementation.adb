@@ -19,12 +19,13 @@ package body Component.Data_Dependency_Component.Implementation is
       Current_Time : constant Sys_Time.T := Self.Sys_Time_T_Get;
       -- Define the temperature limit we are checking against:
       Temperature_Limit : constant Short_Float := 100.0;
-      -- Data dependency value.
-      Temp : Packed_F32.T;
+      -- Data dependency value. A getter leaves the value unchanged when the data
+      -- dependency cannot be fetched, so start with a defined value.
+      Temp : Packed_F32.T := (Value => 0.0);
       -- Data dependency timestamp:
       Ignore_Timestamp : Sys_Time.T;
       -- Data dependency value.
-      Cnt : Packed_U16.T;
+      Cnt : Packed_U16.T := (Value => 0);
       Status : Data_Dependency_Status.E;
    begin
       -- First let's grab the counter data dependency and report its value.

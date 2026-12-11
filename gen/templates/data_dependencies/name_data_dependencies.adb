@@ -43,7 +43,7 @@ package body {{ name }} is
    -- Data dependency extraction functions:
    -----------------------------------------------
 {% for dd in data_dependencies %}
-   not overriding function Extract_{{ dd.name }} (Self : in Instance; Product : in Data_Product.T; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Item : out {{ dd.type }}) return Status is
+   not overriding function Extract_{{ dd.name }} (Self : in Instance; Product : in Data_Product.T; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Item : in out {{ dd.type }}) return Status is
       use Data_Product_Types;
       use Ada.Real_Time;
 {% if dd.type_model %}

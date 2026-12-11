@@ -53,13 +53,14 @@ package {{ name }} is
 {% endfor %}
 
    -----------------------------------------------
-   -- Data dependency extraction functions:
+   -- Data dependency extraction functions. Item is updated when the returned
+   -- status is Success or Stale. Otherwise it is returned unchanged.
    -----------------------------------------------
 {% for dd in data_dependencies %}
 {% if dd.description %}
 {{ printMultiLine(dd.description, '   -- ') }}
 {% endif %}
-   not overriding function Extract_{{ dd.name }} (Self : in Instance; Product : in Data_Product.T; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Item : out {{ dd.type }}) return Status;
+   not overriding function Extract_{{ dd.name }} (Self : in Instance; Product : in Data_Product.T; Stale_Reference : in Sys_Time.T; Timestamp : out Sys_Time.T; Item : in out {{ dd.type }}) return Status;
 
 {% endfor %}
    -- Compile time checks to make sure types do not serialize longer than the data product buffer size:
