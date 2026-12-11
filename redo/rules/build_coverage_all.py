@@ -1,9 +1,9 @@
 import os.path
 import sys
 import tempfile
-from util import redo
 from util import error
 from util import filesystem
+from util import skip
 from util import shell
 from base_classes.build_rule_base import build_rule_base
 from shutil import copytree
@@ -16,9 +16,11 @@ GREEN = "\033[32m"
 if "REDO_COVERAGE_ALL_NO_COLOR" in os.environ and os.environ["REDO_COVERAGE_ALL_NO_COLOR"]:
     PASSED = "PASSED"
     FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
 else:
     PASSED = BOLD + GREEN + "PASSED" + NO_COLOR
     FAILED = BOLD + RED + "FAILED" + NO_COLOR
+    SKIPPED = BOLD + "SKIPPED" + NO_COLOR
 
 
 class build_coverage_all(build_rule_base):
@@ -27,7 +29,8 @@ class build_coverage_all(build_rule_base):
     it is passed and recursively below. It then runs all the
     tests in sequence and prints a test report to the terminal
     as the tests are run. Tests are matched by finding either a
-    "test.adb" file or a "test.do" file a directory.
+    "test.adb" file or a "test.do" file a directory. A test that the
+    project skips is reported as SKIPPED, see redo/util/skip.py.
     """
 
     def _write_to_both(self, message):
@@ -116,10 +119,10 @@ class build_coverage_all(build_rule_base):
                 has_ada_test = os.path.exists(os.path.join(test, "test.adb")) or os.path.exists(os.path.join(test, "test.adb.do"))
                 with open(coverage_log, "w") as log:
                     if has_ada_test and test not in skip_coverage_tests:
-                        redo.redo(os.path.join(test, "coverage"), stdout=sys.stderr, stderr=log)
+                        skipped = skip.run(os.path.join(test, "coverage"), log)
                     else:
-                        redo.redo(os.path.join(test, "test"), stdout=sys.stderr, stderr=log)
-                self._write_to_both(" " + PASSED + "\n")
+                        skipped = skip.run(os.path.join(test, "test"), log)
+                self._write_to_both(" " + (SKIPPED if skipped else PASSED) + "\n")
             except BaseException:
                 exit_code = 1
                 self._write_to_both(" " + FAILED + "\n")

@@ -1,9 +1,9 @@
 import os
 import os.path
 import sys
-from util import redo
 from util import error
 from util import filesystem
+from util import skip
 from base_classes.build_rule_base import build_rule_base
 from shutil import copytree
 
@@ -20,12 +20,14 @@ if "REDO_ANALYZE_ALL_NO_COLOR" in os.environ and os.environ["REDO_ANALYZE_ALL_NO
     LOW = "LOW"
     NONE = "NONE"
     ERROR = "ERROR"
+    SKIPPED = "SKIPPED"
 else:
     HIGH = BOLD + RED + "HIGH" + NO_COLOR
     MEDIUM = BOLD + YELLOW + "MEDIUM" + NO_COLOR
     LOW = BOLD + CYAN + "LOW" + NO_COLOR
     NONE = BOLD + GREEN + "NONE" + NO_COLOR
     ERROR = BOLD + RED + "ERROR" + NO_COLOR
+    SKIPPED = BOLD + "SKIPPED" + NO_COLOR
 
 
 class build_analyze_all(build_rule_base):
@@ -35,7 +37,8 @@ class build_analyze_all(build_rule_base):
     analysis (redo analyze) on all the tests in sequence and
     prints an analysis report to the terminal as the analysis
     is run. Tests are matched by finding either a "test.adb"
-    file or a "test.do" file in a directory.
+    file or a "test.do" file in a directory. A test that the project
+    skips is reported as SKIPPED, see redo/util/skip.py.
 
     Environment Variables:
         REDO_ANALYZE_MODE: If set, passes --mode=<VALUE> to gnatsas commands.
@@ -126,7 +129,10 @@ class build_analyze_all(build_rule_base):
             try:
                 analysis_log = os.path.join(log_dir, rel_test.replace(os.sep, "_") + ".log")
                 with open(analysis_log, "w") as log:
-                    redo.redo(os.path.join(test, "analyze"), stdout=sys.stderr, stderr=log)
+                    skipped = skip.run(os.path.join(test, "analyze"), log)
+                if skipped:
+                    self._write_to_both(" " + SKIPPED + "\n")
+                    continue
 
                 # Parse the analysis report to determine severity
                 report_path = os.path.join(test, "build", "analyze", "report.txt")
