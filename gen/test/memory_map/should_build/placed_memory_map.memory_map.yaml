@@ -1,0 +1,34 @@
+---
+description: A memory map that places packed items using addresses, alignment, reserved sizes, and padding. This should compile without error.
+start_address: 0x3000000
+length: 256
+alignment: 4
+items:
+  - name: First
+    description: An item with no address. It is placed at the start of the memory map.
+    type: Always_Valid_Simple.T
+  - name: Second
+    description: An item with no address that reserves more bytes than its type needs and has padding after them. It is placed at the first aligned address after the item before it.
+    type: Always_Valid_Simple.T
+    reserved_size: 16
+    padding: 6
+  - name: Third
+    description: An item with no address. It is placed at the first aligned address after the padding of the item before it.
+    type: Always_Valid_Simple.T
+  - name: Pinned
+    description: An item placed at an address.
+    type: Always_Valid_Nested.T
+    address: 0x3000080
+  - name: Unaligned
+    description: An item with its own alignment. It is placed on the byte after the item before it.
+    type: Always_Valid_Simple.T
+    alignment: 1
+  - name: Final
+    description: An item that ends on the last byte of the memory map.
+    type: Always_Valid_Simple.T
+    address: 0x30000F9
+  - name: Early
+    description: An item listed last that is placed before items listed ahead of it.
+    type: Always_Valid_Simple.T
+    address: 0x3000040
+    alignment: 4

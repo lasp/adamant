@@ -1,0 +1,8 @@
+---
+description: A memory map with a length on an item that is not a byte array. The model should reject it.
+start_address: 0x2000000
+length: 1024
+items:
+  - name: First_Item
+    type: Always_Valid_Simple.T
+    length: 7

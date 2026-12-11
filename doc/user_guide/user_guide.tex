@@ -6732,7 +6732,7 @@ which when opened with your favorite web browser looks something like this:
 
 \subsection{Creating a Memory Map} \label{Creating a Memory Map}
 
-A \textit{memory map} in Adamant is similar to a \textit{register map}, discussed in Section \ref{Creating a Register Map}, however, instead of defining the address for each item individually, items are laid out contiguously (packed tightly) at a given starting address. The common use case for a \textit{memory map} is when defining a set of data that needs to be saved in nonvolatile memory located at a specific hardware address. \\
+A \textit{memory map} in Adamant is similar to a \textit{register map}, discussed in Section \ref{Creating a Register Map}, however, instead of defining the address for each item individually, items are by default laid out contiguously (packed tightly) at a given starting address. The common use case for a \textit{memory map} is when defining a set of data that needs to be saved in nonvolatile memory located at a specific hardware address. \\
 
 Often in embedded systems, data needs to be stored persistently, across reboots. This data is usually stored in some kind of nonvolatile memory, such as MRAM, commonly without aid of a file system. In such a case, important variables are stored at predetermined static addresses. In Adamant, we refer to this as a \textit{memory map}. \\
 
@@ -6742,6 +6742,10 @@ Adamant provides a generator tailored to creating memory maps of packed types (\
 \yamlcodef{../example_architecture/memory_map/nonvolatile_store.memory_map.yaml}
 
 As can be seen, we provide a \texttt{start\_address} and a \texttt{length} for the memory region devoted to this memory map. Following, we specify each item to include in the store by denoting its \texttt{name}, \texttt{type}, and an optional \texttt{description}. Creating this model file provides us with many new build targets which can be seen by running \texttt{redo what}.
+
+The layout of the items can be controlled with a few optional fields. An item with an \texttt{address} is placed at that address, which keeps it from moving when the items listed before it are added, removed, or change size. An item without an \texttt{address} is placed at the first aligned address after the item listed before it. The \texttt{alignment} of the memory map, or of an individual item, sets the number of bytes that the address of such an item must be a multiple of. An alignment must be a power of two, so 1 aligns an item to a byte, 2 to 16 bits, and 4 to 32 bits. An item can reserve more bytes than its type needs by providing a \texttt{reserved\_size}, which leaves room for the type to grow without moving the items that follow it. An item can also keep bytes free after the bytes it reserves by providing \texttt{padding}, which no other item may be placed in. The model checks that every item, with the bytes it reserves and its padding, fits within the memory region and does not overlap another item. \\
+
+Besides a packed type, an item may be a \texttt{Basic\_Types.Byte\_Array}, which suits memory that a component manages as raw bytes, such as a stored parameter table. A byte array item provides a \texttt{length}, which is either a number of bytes or an Ada expression, such as the name of a constant declared in a package listed in \texttt{with}. The model cannot evaluate an expression, so such an item must also provide a \texttt{reserved\_size}, and the compiler checks that the array fits within it. The expression may be the size of a type that has no model, such as \texttt{My\_Type'Max\_Size\_In\_Storage\_Elements}. An object of that type can then be declared at the address of the item, which the memory map provides as a constant. The memory map model schema describes each of these fields. \\
 
 \vspace{5mm} %5mm vertical space
 \begin{minted}{text}
@@ -6784,7 +6788,7 @@ The generated specification files is shown below: \\
 \textit{nonvolatile\_store.ads}:
 \adacodef{../example_architecture/memory_map/build/src/nonvolatile_store.ads}
 
-In the package, many useful constants are declared at the top which specify the boundaries of the memory map. The second section declares each item. The address of each item is based off of the address of the item previous to it. The third second declares a set of access types that refer to the types declared in the second section. These types of accesses are not allowed within SPARK, so they are declared with \texttt{SPARK\_Mode => Off}. The final section specifies a myriad of \texttt{Compile\_Time\_Error} calls which employs the compiler to check the work of the generator to make sure that no memory regions overlap or exceed the region bounds. These global variables may now be safely used within the system, usually provided to components as part of their initialization. \\
+In the package, many useful constants are declared at the top which specify the boundaries of the memory map. The second section declares each item at its address, with constants for the size of its type and the number of bytes reserved for it. The third second declares a set of access types that refer to the types declared in the second section. These types of accesses are not allowed within SPARK, so they are declared with \texttt{SPARK\_Mode => Off}. The final section specifies a myriad of \texttt{Compile\_Time\_Error} calls which employs the compiler to check the work of the generator to make sure that no memory regions overlap or exceed the region bounds. These global variables may now be safely used within the system, usually provided to components as part of their initialization. \\
 
 We can also build PDF and HTML documentation to view the memory map definition in a human readable manner. To build HTML documentation run:
 

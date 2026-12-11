@@ -1,0 +1,7 @@
+---
+description: A memory map with an item that is neither a packed type nor a byte array. The model should reject it.
+start_address: 0x2000000
+length: 1024
+items:
+  - name: First_Item
+    type: Interfaces.Unsigned_32

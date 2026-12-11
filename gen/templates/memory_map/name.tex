@@ -11,16 +11,19 @@
 
 %- endif
 \captionof{table}{\VAR{name|e} Memory Map (0x\VAR{'%08X' % start_address} - 0x\VAR{'%08X' % (start_address + length - 1)}) : Using \VAR{last_used_address - start_address + 1} of \VAR{length} bytes}
-\begin{xltabular}{\textwidth}{ | X | X | X | c | }
+{\footnotesize
+\begin{xltabular}{\textwidth}{ | l | X | X | X | c | c | }
   \hline
-  \textbf{Address} & \textbf{Name} & \textbf{Type} & \textbf{Size} \\ \hline
+  \textbf{Address} & \textbf{Name} & \textbf{Type} & \textbf{Size} & \textbf{Reserved} & \textbf{Padding} \\ \hline
 %- for item in items.values()
   \texttt{\url{0x\VAR{'%08X' % item.address} - 0x\VAR{'%08X' % (item.address + item.size - 1)}}} &
   \texttt{\url{\VAR{item.name}}} &
   \texttt{\url{\VAR{item.type}}} &
-  \texttt{\VAR{item.size}} \\ \hline
+  \texttt{\url{\VAR{item.type_size if item.type_size else item.length}}} &
+  \texttt{\VAR{item.size}} &
+  \texttt{\VAR{item.padding}} \\ \hline
 %- endfor
-\end{xltabular}
+\end{xltabular}}
 \vspace{5mm} %5mm vertical space
 
 Item Descriptions:
