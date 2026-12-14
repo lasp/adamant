@@ -25,3 +25,15 @@ enums:
       - name: Boat
       - name: House
       - name: Spaceship
+  - name: Warm_Enum
+    description: This is an enumeration type with some of the literals of the first one.
+    # Optional - The enumeration this one takes its literals from, one defined
+    # earlier in this file or one of another suite as Suite_Name.Enum_Name.
+    subset_of: First_Enum
+    literals:
+        # Required - The name of a literal of First_Enum. It has the value it
+        # has there, so a value cannot be given here.
+      - name: Yellow
+        # Optional - A description, in place of the one First_Enum has.
+        description: The yellow state, the only warm primary color.
+      - name: Purple
