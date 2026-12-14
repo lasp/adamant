@@ -1,0 +1,10 @@
+---
+description: A subset of an enumeration in the same file names it without the suite name.
+enums:
+  - name: Good_Enum
+    literals:
+      - name: Red
+  - name: Bad_Subset
+    subset_of: Subset_Own_Suite_Name.Good_Enum
+    literals:
+      - name: Red

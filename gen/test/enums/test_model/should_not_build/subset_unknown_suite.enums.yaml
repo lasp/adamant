@@ -1,0 +1,7 @@
+---
+description: A subset must name an enumeration suite that exists.
+enums:
+  - name: Bad_Subset
+    subset_of: No_Such_Enums.First_Enum
+    literals:
+      - name: Red

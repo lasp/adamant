@@ -7,7 +7,8 @@ from util import pydep
 
 pydep.build_py_deps()
 
-from test_enums import First_Enum, Second_Enum
+from test_enums import First_Enum, Second_Enum, Second_Enum_Subset, Second_Enum_Subset_Subset, First_Enum_Copy
+from test_subset_enums import On_Off
 import sys
 
 
@@ -37,5 +38,29 @@ if __name__ == "__main__":
         assert False, "should not get here."
     except ValueError:
         pass
+    println()
+    println("subsets:")
+    # A subset has the literals it names, each with the value it has in the
+    # enumeration it is a subset of, and no other.
+    assert [e.name for e in Second_Enum_Subset] == ["Hola", "Off", "Yellow"]
+    for sub in Second_Enum_Subset:
+        assert sub.value == Second_Enum[sub.name].value
+        println(str(sub.to_tuple_string()))
+    try:
+        Second_Enum_Subset(Second_Enum.On.value)
+        assert False, "should not get here."
+    except ValueError:
+        pass
+    # A subset of a subset has the values of the enumeration above both:
+    assert [(e.name, e.value) for e in Second_Enum_Subset_Subset] == [("Hola", Second_Enum.Hola.value), ("Yellow", Second_Enum.Yellow.value)]
+    try:
+        Second_Enum_Subset_Subset(Second_Enum_Subset.Off.value)
+        assert False, "should not get here."
+    except ValueError:
+        pass
+    # A subset with every literal has them all:
+    assert [(e.name, e.value) for e in First_Enum_Copy] == [(e.name, e.value) for e in First_Enum]
+    # A subset of an enumeration of another suite:
+    assert [(e.name, e.value) for e in On_Off] == [("On", Second_Enum.On.value), ("Off", Second_Enum.Off.value)]
     println("passed.")
     println()

@@ -1,0 +1,9 @@
+---
+description: This is a set of enumerations that are subsets of the enumerations of another suite.
+enums:
+  - name: On_Off
+    description: This enumeration has the on and off literals of the second enumeration type of the other suite.
+    subset_of: Test_Enums.Second_Enum
+    literals:
+      - name: Off
+      - name: On
