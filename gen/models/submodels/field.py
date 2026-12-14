@@ -293,6 +293,34 @@ class field(variable):
 
         self.end_bit = self.start_bit + self.size - 1
 
+    # The number of valid elements in a variable length field, as an expression
+    # in each generated language. length_ref is the expression that reads the
+    # length field, ie. "Src.Header.Length".
+    def get_ada_variable_length_count(self, length_ref):
+        return (
+            "Integer ("
+            + length_ref
+            + ") + Integer ("
+            + str(self.variable_length_offset)
+            + ")"
+        )
+
+    def get_python_variable_length_count(self, length_ref):
+        return length_ref + " + int(" + str(self.variable_length_offset) + ")"
+
+    def get_matlab_variable_length_count(self, length_ref):
+        matlab_type = self.variable_length_field.format.get_matlab_type_string()
+        return (
+            matlab_type
+            + "("
+            + length_ref
+            + ") + "
+            + matlab_type
+            + "("
+            + str(self.variable_length_offset)
+            + ")"
+        )
+
     def resolve_variable_length_field(self, record_obj):
         """
         Verify that the variable length field exists in the record itself,

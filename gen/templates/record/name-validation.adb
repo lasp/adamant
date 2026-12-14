@@ -58,7 +58,7 @@ package body {{ name }}.Validation is
 
       -- Check length for variable length field {{ field.name }} and make sure it
       -- is not bigger than the array.
-      Variable_Length := Integer (R.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }});
+      Variable_Length := {{ field.get_ada_variable_length_count("R." ~ field.variable_length) }};
       if Variable_Length > R.{{ field.name }}'Length then
          Errant_Field := {{ field.variable_length_field.start_field_number }};
          pragma Annotate (GNATSAS, Intentional, "dead code", "since this field is already 'Valid, it may be not too large by definition");
@@ -79,7 +79,7 @@ package body {{ name }}.Validation is
 {% if field.format %}
 {% if field.format.length %}
 {% if field.variable_length %}
-      Variable_Length := Integer (R.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }});
+      Variable_Length := {{ field.get_ada_variable_length_count("R." ~ field.variable_length) }};
       if Variable_Length > 0 then
          for E of R.{{ field.name }} (R.{{ field.name }}'First .. R.{{ field.name }}'First + Variable_Length - 1) loop
             if not E'Valid then
@@ -111,7 +111,7 @@ package body {{ name }}.Validation is
 {% endif %}
 {% else %}
 {% if field.variable_length %}
-      Variable_Length := Integer (R.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }});
+      Variable_Length := {{ field.get_ada_variable_length_count("R." ~ field.variable_length) }};
       if Variable_Length > 0 then
          declare
             Field_Bytes : {{ field.type_package }}.Serialization.Byte_Array
@@ -211,7 +211,7 @@ package body {{ name }}.Validation is
 
       -- Check length for variable length field {{ field.name }} and make sure it
       -- is not bigger than the array.
-      Variable_Length := Integer (R.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }});
+      Variable_Length := {{ field.get_ada_variable_length_count("R." ~ field.variable_length) }};
       if Variable_Length > R.{{ field.name }}'Length then
          Errant_Field := {{ field.variable_length_field.start_field_number }};
          pragma Annotate (GNATSAS, Intentional, "dead code", "since this field is already 'Valid, it may be not too large by definition");
@@ -232,7 +232,7 @@ package body {{ name }}.Validation is
 {% if field.format %}
 {% if field.format.length %}
 {% if field.variable_length %}
-      Variable_Length := Integer (R.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }});
+      Variable_Length := {{ field.get_ada_variable_length_count("R." ~ field.variable_length) }};
       if Variable_Length > 0 then
          for E of R.{{ field.name }} (R.{{ field.name }}'First .. R.{{ field.name }}'First + Variable_Length - 1) loop
             if not E'Valid then
@@ -264,7 +264,7 @@ package body {{ name }}.Validation is
 {% endif %}
 {% else %}
 {% if field.variable_length %}
-      Variable_Length := Integer (R.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }});
+      Variable_Length := {{ field.get_ada_variable_length_count("R." ~ field.variable_length) }};
       if Variable_Length > 0 then
          declare
             Field_Bytes : {{ field.type_package }}.Serialization_Le.Byte_Array

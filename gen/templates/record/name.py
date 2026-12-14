@@ -86,14 +86,14 @@ class {{ name }}(PackedTypeBase):
                  + str({{ field.format.length }}))
             # Make sure variable length field value and actual buffer length match.
             if self.{{ field.variable_length }} is not None:
-                assert (self.{{ field.variable_length }} + int({{ field.variable_length_offset }})) == len({{ field.name }}), \
+                assert ({{ field.get_python_variable_length_count("self." ~ field.variable_length) }}) == len({{ field.name }}), \
                     ("Expected length of variable length field "
                      "'{{ field.name }}' "
                      "to match value of "
                      "'{{ field.variable_length }} + "
                      "int({{ field.variable_length_offset }})' "
                      "which is '"
-                     + str((self.{{ field.variable_length }} + int({{ field.variable_length_offset }}))) +
+                     + str(({{ field.get_python_variable_length_count("self." ~ field.variable_length) }})) +
                      "', but instead found length of '" + str(len({{ field.name }})) + "'.")
 {% else %}
             assert len({{ field.name }}) == {{ field.format.length }}, \
@@ -151,7 +151,7 @@ class {{ name }}(PackedTypeBase):
             (self.{{ field.name }} is None and other.{{ field.name }} is None) or \
             (
                 (self.{{ field.name }} is not None and other.{{ field.name }} is not None) and
-                (self.{{ field.name }}.is_equal(other.{{ field.name }}, num_elements_to_compare=(self.{{ field.variable_length }} + int({{ field.variable_length_offset }})){% if field.has_float %}, epsilon=epsilon{% endif %}))
+                (self.{{ field.name }}.is_equal(other.{{ field.name }}, num_elements_to_compare=({{ field.get_python_variable_length_count("self." ~ field.variable_length) }}){% if field.has_float %}, epsilon=epsilon{% endif %}))
             ){{ " and \\" if not loop.last }}
 {% elif field.has_float and field.is_packed_type %}
             (self.{{ field.name }} == other.{{ field.name }} if epsilon == 0.0 else (self.{{ field.name }} is None and other.{{ field.name }} is None) or (
@@ -186,7 +186,7 @@ class {{ name }}(PackedTypeBase):
         from bitstring import BitStream
         _{{ field.name }} = {{ field.type_package }}._create_from_stream(BitStream(bits))
         # Update the stream position:
-        stream.pos += (_{{ field.variable_length }} + int({{ field.variable_length_offset }})) \
+        stream.pos += ({{ field.get_python_variable_length_count("_" ~ field.variable_length) }}) \
             * _{{ field.name }}.element_size
 {% else %}
         _{{ field.name }} = {{ field.type_package }}._create_from_stream(stream)
@@ -194,7 +194,7 @@ class {{ name }}(PackedTypeBase):
 {% else %}
 {% if field.variable_length %}
         _{{ field.name }} = stream.readlist(str(
-                _{{ field.variable_length }} + int({{ field.variable_length_offset }})
+                {{ field.get_python_variable_length_count("_" ~ field.variable_length) }}
             ) + "*{{ field.format.get_element_bitarray_string() }}")
 {% elif field.is_enum %}
         _{{ field.name }} = {{ field.type_model.name }}(stream.read("{{ field.format.get_bitarray_string() }}"))
@@ -223,7 +223,7 @@ class {{ name }}(PackedTypeBase):
             the_bits = BitArray("uint:{{ field.size }}=0")
         if self.{{ field.variable_length }} is not None:
             bits += the_bits[
-                :((self.{{ field.variable_length }} + int({{ field.variable_length_offset }}))
+                :(({{ field.get_python_variable_length_count("self." ~ field.variable_length) }})
                     * self.{{ field.name }}.element_size)
             ]  # Only serialize valid data.
         else:

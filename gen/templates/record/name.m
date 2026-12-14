@@ -69,7 +69,7 @@ classdef {{ name }}
       if length({{ field.name }}) > {{ field.format.length }}
         error("Length of {{ field.name }} is '" + length({{ field.name }}) + "' which exceeds maximum allowed length: " + {{ field.format.length }});
       end
-      if {{ field.variable_length_field.format.get_matlab_type_string() }}(self.{{ field.variable_length }}) + {{ field.variable_length_field.format.get_matlab_type_string() }}({{ field.variable_length_offset }}) ~= length({{ field.name }})
+      if {{ field.get_matlab_variable_length_count("self." ~ field.variable_length) }} ~= length({{ field.name }})
         error("Expected length of variable length field '{{ field.name }}' to match value of '{{ field.variable_length }} + {{ field.variable_length_offset }}' which is '" + self.{{ field.variable_length }} + {{ field.variable_length_offset }} + "', but instead found length of '" + length({{ field.name }}) + "'.");
       end
 {% else %}
@@ -126,7 +126,7 @@ classdef {{ name }}
         pred = all(class(self) == class(other)) && ...
 {% for field in fields.values() %}
 {% if field.is_packed_type and field.variable_length %}
-               self.{{ field.name }}.is_equal(other.{{ field.name }}, {{ field.variable_length_field.format.get_matlab_type_string() }}(self.{{ field.variable_length }}) + {{ field.variable_length_field.format.get_matlab_type_string() }}({{ field.variable_length_offset }})){{ " && ..." if not loop.last else ";" }}
+               self.{{ field.name }}.is_equal(other.{{ field.name }}, {{ field.get_matlab_variable_length_count("self." ~ field.variable_length) }}){{ " && ..." if not loop.last else ";" }}
 {% else %}
                all(self.{{ field.name }} == other.{{ field.name }}){{ " && ..." if not loop.last else ";" }}
 {% endif %}
@@ -166,7 +166,7 @@ classdef {{ name }}
 {% if field.is_packed_type %}
 {% if field.variable_length %}
       element_length_in_bytes = idivide(uint64(self.{{ field.name }}.element_size), uint64(8));
-      num_bytes_to_serialize = uint64({{ field.variable_length_field.format.get_matlab_type_string() }}(self.{{ field.variable_length }}) + {{ field.variable_length_field.format.get_matlab_type_string() }}({{ field.variable_length_offset }})) * element_length_in_bytes;
+      num_bytes_to_serialize = uint64({{ field.get_matlab_variable_length_count("self." ~ field.variable_length) }}) * element_length_in_bytes;
       temp = self.{{ field.name }}.to_byte_array();
       for jdx=1:1:num_bytes_to_serialize
         ba = ba.set({{ field.start_bit + 1 }} + (jdx-1)*8, {{ field.start_bit + 8 }} + (jdx-1)*8, temp(jdx));
@@ -180,7 +180,7 @@ classdef {{ name }}
 {% else %}
 {% if field.format and field.format.length %}
 {% if field.variable_length %}
-      for jdx=1:1:({{ field.variable_length_field.format.get_matlab_type_string() }}(self.{{ field.variable_length }}) + {{ field.variable_length_field.format.get_matlab_type_string() }}({{ field.variable_length_offset }}))
+      for jdx=1:1:({{ field.get_matlab_variable_length_count("self." ~ field.variable_length) }})
 {% else %}
       for jdx=1:1:length(self.{{ field.name }})
 {% endif %}
@@ -303,7 +303,7 @@ classdef {{ name }}
 {% if field.format and field.format.length %}
 {% if field.variable_length %}
 {% set split_variable_length_field = field.variable_length.split('.') %}
-      {{ field.name }}_temp = zeros(1, {{ field.variable_length_field.format.get_matlab_type_string() }}({{ split_variable_length_field[0] }}_temp{% if split_variable_length_field|length > 1 %}{{ "." + ".".join(split_variable_length_field[1:]) }}{%endif %}) + {{ field.variable_length_field.format.get_matlab_type_string() }}({{ field.variable_length_offset }}), '{{ field.format.get_matlab_type_string() }}');
+      {{ field.name }}_temp = zeros(1, {{ field.get_matlab_variable_length_count(split_variable_length_field[0] ~ "_temp" ~ ("." ~ ".".join(split_variable_length_field[1:]) if split_variable_length_field|length > 1 else "")) }}, '{{ field.format.get_matlab_type_string() }}');
 {% else %}
       {{ field.name }}_temp = zeros(1, {{ field.format.length }}, '{{ field.format.get_matlab_type_string() }}');
 {% endif %}

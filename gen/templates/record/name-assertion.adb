@@ -33,8 +33,8 @@ package body {{ name }}.Assertion is
       pragma Assert (Epsilon = 0.0, "Floating point comparisons with Epsilon > 0.0 for an array of floats is not yet supported.");
 {% endif %}
       pragma Assert (
-         T1.{{ field.name }} (T1.{{ field.name }}'First .. T1.{{ field.name }}'First + Integer (T1.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }}) - 1) =
-         T2.{{ field.name }} (T2.{{ field.name }}'First .. T2.{{ field.name }}'First + Integer (T2.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }}) - 1),
+         T1.{{ field.name }} (T1.{{ field.name }}'First .. T1.{{ field.name }}'First + {{ field.get_ada_variable_length_count("T1." ~ field.variable_length) }} - 1) =
+         T2.{{ field.name }} (T2.{{ field.name }}'First .. T2.{{ field.name }}'First + {{ field.get_ada_variable_length_count("T2." ~ field.variable_length) }} - 1),
          Err_Msg ("{{ field.name }}")
       );
 {% elif field.is_packed_type %}
@@ -58,8 +58,8 @@ package body {{ name }}.Assertion is
       pragma Assert (Epsilon = 0.0, "Floating point comparisons with Epsilon > 0.0 for a variable sized array of floats is not yet supported.");
 {% endif %}
       pragma Assert (
-         T1.{{ field.name }} (T1.{{ field.name }}'First .. T1.{{ field.name }}'First + Integer (T1.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }}) - 1) =
-         T2.{{ field.name }} (T2.{{ field.name }}'First .. T2.{{ field.name }}'First + Integer (T2.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }}) - 1),
+         T1.{{ field.name }} (T1.{{ field.name }}'First .. T1.{{ field.name }}'First + {{ field.get_ada_variable_length_count("T1." ~ field.variable_length) }} - 1) =
+         T2.{{ field.name }} (T2.{{ field.name }}'First .. T2.{{ field.name }}'First + {{ field.get_ada_variable_length_count("T2." ~ field.variable_length) }} - 1),
          Err_Msg ("{{ field.name }}")
       );
 {% elif field.is_packed_type %}
@@ -84,8 +84,8 @@ package body {{ name }}.Assertion is
       pragma Assert (Epsilon = 0.0, "Floating point comparisons with Epsilon > 0.0 for a variable sized array of floats is not yet supported.");
 {% endif %}
       pragma Assert (
-         T1.{{ field.name }} (T1.{{ field.name }}'First .. T1.{{ field.name }}'First + Integer (T1.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }}) - 1) =
-         T2.{{ field.name }} (T2.{{ field.name }}'First .. T2.{{ field.name }}'First + Integer (T2.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }}) - 1),
+         T1.{{ field.name }} (T1.{{ field.name }}'First .. T1.{{ field.name }}'First + {{ field.get_ada_variable_length_count("T1." ~ field.variable_length) }} - 1) =
+         T2.{{ field.name }} (T2.{{ field.name }}'First .. T2.{{ field.name }}'First + {{ field.get_ada_variable_length_count("T2." ~ field.variable_length) }} - 1),
          Err_Msg ("{{ field.name }}")
       );
 {% elif field.is_packed_type %}

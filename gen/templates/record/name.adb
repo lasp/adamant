@@ -110,7 +110,7 @@ package body {{ name }} is
 {% for field in (fields.values()|list)[-1:] %}
 {% if field.variable_length %}
       -- Size of variable sized field "{{ field.name }}":
-      Length := (Integer (Src.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }})) * {{ field.name }}_Unit_Length;
+      Length := ({{ field.get_ada_variable_length_count("Src." ~ field.variable_length) }}) * {{ field.name }}_Unit_Length;
       if Length > 0 then
          Size_In_Bytes_To_Return := @ + Length;
       end if;
@@ -186,7 +186,7 @@ package body {{ name }} is
 {% for field in (fields.values()|list)[-1:] %}
 {% if field.variable_length %}
       -- Size of variable sized field "{{ field.name }}":
-      Length := (Integer (Src.{{ field.variable_length }}) + Integer ({{ field.variable_length_offset }})) * {{ field.name }}_Unit_Length;
+      Length := ({{ field.get_ada_variable_length_count("Src." ~ field.variable_length) }}) * {{ field.name }}_Unit_Length;
       if Length > 0 then
          Size_In_Bytes_To_Return := @ + Length;
       end if;
