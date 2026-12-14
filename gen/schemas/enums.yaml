@@ -32,6 +32,14 @@ mapping:
           description:
             type: str
             required: False
+          # The enumeration this one takes its literals from. This
+          # enumeration lists some of the literals of that one by name, and
+          # each has the value it has there, and its description unless one
+          # is given here. Name an enumeration defined earlier in this file,
+          # or one of another enumeration suite as Suite_Name.Enum_Name.
+          subset_of:
+            type: str
+            required: False
           # A description for the field.
           literals:
             seq:
@@ -42,7 +50,9 @@ mapping:
                     type: str
                     required: True
                   # The integer value of the literal. It defaults to the closest
-                  # available value to zero remaining in the enumeration.
+                  # available value to zero remaining in the enumeration. A
+                  # literal of an enumeration with subset_of takes its value
+                  # from the same literal there, so it cannot have one here.
                   value:
                     type: int
                     required: False

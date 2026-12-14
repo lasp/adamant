@@ -21,3 +21,25 @@ enums:
       - name: Hola
         value: 0
         description: Hola state.
+  - name: Second_Enum_Subset
+    description: This enumeration has some of the literals of the second enumeration type, which are not contiguous in value.
+    subset_of: Second_Enum
+    literals:
+      - name: Yellow
+      - name: Off
+      - name: Hola
+        description: Hola state, as the subset describes it.
+  - name: Second_Enum_Subset_Subset
+    description: This enumeration has some of the literals of the subset of the second enumeration type.
+    subset_of: Second_Enum_Subset
+    literals:
+      - name: Hola
+      - name: Yellow
+  - name: First_Enum_Copy
+    description: This enumeration has every literal of the first enumeration type.
+    subset_of: First_Enum
+    literals:
+      - name: Black
+      - name: Red
+      - name: Blue
+      - name: Green

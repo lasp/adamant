@@ -1,0 +1,9 @@
+---
+description: A literal of a subset cannot set a value, whichever literal it is and whatever the value.
+enums:
+  - name: Bad_Subset
+    subset_of: Test_Enums.First_Enum
+    literals:
+      - name: Red
+        value: 0
+      - name: Green

@@ -14,6 +14,9 @@
 %- if enum.description
 \VAR{enum.description|e}
 %- endif
+%- if enum.parent
+A subset of \texttt{\VAR{enum.parent_package|e}}.
+%- endif
 \captionof{table}{\VAR{enum.name|e} Literals: }
 \begin{xltabular}{\textwidth}{ | l | c | X |}
   \hline
