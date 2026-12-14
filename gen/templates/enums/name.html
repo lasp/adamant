@@ -12,6 +12,11 @@
 <b>Description:</b> {{ printMultiLine(enum.description, '') }}
 </p>
 {% endif %}
+{% if enum.parent %}
+<p>
+A subset of <b>{{ enum.parent_package }}</b>.
+</p>
+{% endif %}
 <table id="one-column-emphasis">
     <thead>
       <tr>

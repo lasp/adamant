@@ -1,6 +1,7 @@
 from models.exceptions import ModelException, throw_exception_with_lineno
 from util import ada
 from util import redo_arg
+from util import model_loader
 from collections import OrderedDict
 import os
 from models.base import base
@@ -26,13 +27,23 @@ class literal(object):
 
 
 class enum(object):
-    def __init__(self, name, literals=[], description=None, suite=None):
+    def __init__(self, name, literals=[], description=None, suite=None, subset_of=None):
         self.name = ada.formatType(name)
         self.literals = literals
         self.description = description
         self.suite = suite
         if self.suite:
             self.full_filename = suite.full_filename
+        # The enumeration this one takes its literals from, as it is named in
+        # the model, or None. The suite resolves it with take_literals_from():
+        self.subset_of = ada.formatType(subset_of) if subset_of else None
+        # The enumeration model of subset_of:
+        self.parent = None
+        # The Ada name of the package of subset_of, as this enumeration's
+        # package sees it:
+        self.parent_package = None
+        # The literals of subset_of that this enumeration does not have:
+        self.excluded_literals = []
 
         # Check literals names and make sure they are all unique:
         names = [lit.name for lit in self.literals]
@@ -41,6 +52,20 @@ class enum(object):
             raise ModelException(
                 "Error encountered duplicate literal names: " + str(duplicate_names)
             )
+
+        # A subset takes its values from the enumeration it is a subset of,
+        # so it cannot set any, and has none until the suite resolves it:
+        if self.subset_of:
+            with_value = [lit.name for lit in self.literals if lit.value is not None]
+            if with_value:
+                raise ModelException(
+                    "Literals "
+                    + str(with_value)
+                    + " cannot have a value, since the enum is a subset_of '"
+                    + self.subset_of
+                    + "' and takes its values from there."
+                )
+            return
 
         # Check values and make sure they are all unique:
         values = [lit.value for lit in self.literals if lit.value is not None]
@@ -85,7 +110,44 @@ class enum(object):
                 literals.append(literal.from_literal_data(literal_data))
             except ModelException as e:
                 raise ModelException("Error encountered loading literal: " + str(e))
-        return cls(name=name, literals=literals, description=description, suite=suite)
+        subset_of = None
+        if "subset_of" in enum_data:
+            subset_of = enum_data["subset_of"]
+        return cls(
+            name=name,
+            literals=literals,
+            description=description,
+            suite=suite,
+            subset_of=subset_of,
+        )
+
+    def take_literals_from(self, parent, parent_package):
+        """
+        Resolve this subset against the enumeration it is a subset of: give
+        each literal the value of the same literal of the parent, and its
+        description unless this one has its own.
+        """
+        parent_literals = OrderedDict((lit.name, lit) for lit in parent.literals)
+        unknown = [lit.name for lit in self.literals if lit.name not in parent_literals]
+        if unknown:
+            raise ModelException(
+                "Literals "
+                + str(unknown)
+                + " are not literals of '"
+                + self.subset_of
+                + "', which the enum is a subset_of."
+            )
+        for lit in self.literals:
+            lit.value = parent_literals[lit.name].value
+            if lit.description is None:
+                lit.description = parent_literals[lit.name].description
+        self.literals.sort(key=lambda x: x.value)
+        self.parent = parent
+        self.parent_package = parent_package
+        names = [lit.name for lit in self.literals]
+        self.excluded_literals = [
+            lit for lit in parent.literals if lit.name not in names
+        ]
 
     def get_path_from(self, path_from):
         """Helper function to get file paths."""
@@ -146,9 +208,51 @@ class enums(base):
                         + str(e.name)
                         + "'."
                     )
+                if e.subset_of:
+                    self._resolve_subset(e)
                 self.enums[e.name] = e
             except ModelException as e:
                 raise ModelException("Error encountered loading enum: " + str(e))
+
+    def _resolve_subset(self, e):
+        """
+        Have the subset e take its literals from the enumeration it is a
+        subset_of: one defined earlier in this suite, named Enum_Name, or
+        one of another suite, named Suite_Name.Enum_Name.
+        """
+        parts = e.subset_of.split(".")
+        if len(parts) == 1 and parts[0] in self.enums:
+            # The generated package of that enumeration is a sibling of e's
+            # and comes before it, so e refers to it by its own name:
+            e.take_literals_from(self.enums[parts[0]], parts[0])
+        elif len(parts) == 2 and parts[0] != self.name:
+            e.take_literals_from(self._load_enum_of(parts[0], parts[1]), e.subset_of)
+        else:
+            raise ModelException(
+                "Enum '"
+                + e.name
+                + "' is a subset_of '"
+                + e.subset_of
+                + "', which is not an enum defined before it in this file or"
+                + " an enum of another suite named as Suite_Name.Enum_Name."
+            )
+
+    def _load_enum_of(self, suite_name, enum_name):
+        """
+        Return an enumeration of another suite, and have this suite refer to
+        that one in the generated Ada and be out of date when it changes.
+        """
+        suite = model_loader.try_load_model_by_name(suite_name, model_types="enums")
+        if not suite:
+            raise ModelException(
+                "No enum model '" + suite_name + "' could be found."
+            )
+        if suite.name not in self.includes:
+            self.includes.append(suite.name)
+        for dep in [suite.full_filename] + suite.get_dependencies():
+            if dep not in self.dependencies:
+                self.dependencies.append(dep)
+        return suite.get_enum_by_name(enum_name)
 
     def get_enum_by_name(self, name):
         try:
