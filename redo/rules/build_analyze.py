@@ -11,6 +11,7 @@ from util import filesystem
 from util import redo
 from util import shell
 from util import message_patterns
+from util import skip
 import re
 
 
@@ -154,6 +155,10 @@ def _analyze_ada_sources(source_files, base_dir, build_target, binary_mode=False
             source_files, db
         )
     deps = list(dict.fromkeys(deps))
+
+    # Check if the project skips this analysis:
+    if skip.is_skipped("analyze", base_dir, deps):
+        return 0
 
     # We behave a bit differently when analyzing a directory that can produce a binary (.elf)
     # vs. a directory that can only produce objects. In the latter case, we only analyze
