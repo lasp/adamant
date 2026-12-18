@@ -1,0 +1,28 @@
+---
+description: A memory map that places packed items using alignment and reserved sizes. This should compile without error.
+start_address: 0x3000000
+length: 256
+alignment: 4
+items:
+  - name: First
+    description: An item placed at the start of the memory map.
+    type: Always_Valid_Simple.T
+  - name: Second
+    description: An item that reserves more bytes than its type needs. It is placed at the first aligned address after the item before it.
+    type: Always_Valid_Simple.T
+    reserved_size: 16
+  - name: Third
+    description: An item placed on the byte after the bytes reserved for the item before it, which is aligned.
+    type: Always_Valid_Simple.T
+  - name: Wide
+    description: An item with an alignment larger than that of the memory map, which leaves an alignment gap before it.
+    type: Always_Valid_Nested.T
+    alignment: 64
+  - name: Unaligned
+    description: An item with its own alignment. It is placed on the byte after the item before it.
+    type: Always_Valid_Simple.T
+    alignment: 1
+  - name: Final
+    description: An item whose reserved bytes end on the last byte of the memory map.
+    type: Always_Valid_Simple.T
+    reserved_size: 176
