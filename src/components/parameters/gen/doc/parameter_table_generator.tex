@@ -35,6 +35,12 @@ The main job of the generator in this case was to verify the input YAML for vali
 
 \adacodef{../../test/test_assembly/build/src/test_parameter_table.ads}
 
+\section{Table ID}
+
+Every parameter table in an assembly has a unique ID, which is passed to the Parameters component upon initialization and identifies the table when it is uploaded. By default the generator assigns the IDs itself: the tables of an assembly are sorted by name and numbered starting at 1. An ID assigned this way can change when a parameter table is added to or removed from the assembly.
+
+To fix the ID of a table, set the optional \texttt{table\_id} field in its YAML model. A table that sets its ID keeps it no matter which other tables the assembly contains, so the same table can have the same ID in more than one assembly. The generator numbers the remaining tables with the lowest positive IDs that no table has set, and it reports an error if two tables in an assembly set the same ID.
+
 \section{Grouped Parameters}
 
 The parameter table generator supports a feature called \textit{grouped parameters}, which allows multiple parameters from different component instances to share the same memory location (entry) in the parameter table. This is useful when you want multiple components to use the exact same parameter value, essentially creating a union of parameters that must be kept synchronized. Of course, all parameters in a group must have the same type (and size), as they will be sharing the same memory.

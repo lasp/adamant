@@ -4,6 +4,9 @@ description: This is an example parameter table layout.
 # Required - The name of the Parameters component instance that
 # this table is being constructed for.
 parameters_instance_name: Parameters_Instance
+# Optional - The ID of the parameter table. If not provided, an ID is
+# assigned automatically.
+table_id: 5
 # Required - A list of parameters to include in the table in order
 parameters:
   # You may specify a parameter name in the form:
