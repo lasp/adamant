@@ -71,6 +71,10 @@ private
    overriding procedure Test_Full_Queue (Self : in out Instance);
    -- This unit test exercises that an invalid command throws the appropriate event.
    overriding procedure Test_Invalid_Command (Self : in out Instance);
+   -- This unit test tests that a parameter table that sets its ID in its model
+   -- keeps that ID, and that a table that sets none is assigned the lowest ID that
+   -- no table has set.
+   overriding procedure Test_Table_Id_Assignment (Self : in out Instance);
 
    -- Test data and state:
    type Instance is new Parameters_Tests.Base_Instance with record

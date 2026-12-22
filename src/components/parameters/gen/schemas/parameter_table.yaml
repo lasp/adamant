@@ -13,6 +13,16 @@ mapping:
   parameters_instance_name:
     type: str
     required: True
+  # The ID of the parameter table. If not provided, the table is assigned the lowest positive
+  # ID that no other parameter table in the assembly uses. Set an ID to keep it the same when
+  # parameter tables are added to or removed from the assembly, or to give a table the same ID
+  # in more than one assembly. Two parameter tables in an assembly may not have the same ID.
+  table_id:
+    type: int
+    required: False
+    range:
+      min: 1
+      max: 65535
   # List of parameters to include in the suite.
   parameters:
     seq:

@@ -145,6 +145,7 @@ class parameter_table(assembly_submodel):
         self.parameter_name_list = []
         self.parameter_table_resolved = False
         self.table_id = None
+        self.explicit_table_id = None
         self.parameters = OrderedDict()  # map from name to parameter_table_entry obj
         self.components = (
             OrderedDict()
@@ -161,6 +162,9 @@ class parameter_table(assembly_submodel):
         self.parameters_instance_name = ada.formatVariable(
             self.data["parameters_instance_name"]
         )
+
+        if "table_id" in self.data:
+            self.explicit_table_id = self.data["table_id"]
 
         # Load the parameter list:
         self.parameter_name_list = self.data["parameters"]
@@ -532,8 +536,29 @@ class parameter_table(assembly_submodel):
             if isinstance(sub, parameter_table)
         ]
         parameter_tables.sort(key=lambda s: s.name)
-        for idx, sub in enumerate(parameter_tables, start=1):
-            sub.table_id = idx
+
+        # A table that sets its ID in its model keeps that ID. No two tables
+        # may set the same one.
+        explicit_ids = {}  # maps table ID -> table name
+        for sub in parameter_tables:
+            if sub.explicit_table_id is not None:
+                if sub.explicit_table_id in explicit_ids:
+                    raise ModelException(
+                        f'Parameter tables "{explicit_ids[sub.explicit_table_id]}" and '
+                        f'"{sub.name}" both set table_id {sub.explicit_table_id}. '
+                        f"Each parameter table in an assembly must have a unique ID."
+                    )
+                explicit_ids[sub.explicit_table_id] = sub.name
+                sub.table_id = sub.explicit_table_id
+
+        # Every other table gets the lowest positive ID that no table has set.
+        next_id = 1
+        for sub in parameter_tables:
+            if sub.explicit_table_id is None:
+                while next_id in explicit_ids:
+                    next_id += 1
+                sub.table_id = next_id
+                next_id += 1
 
         assert self.table_id is not None and self.table_id >= 1
 

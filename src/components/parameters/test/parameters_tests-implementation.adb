@@ -4,6 +4,7 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 with Test_Parameter_Table;
+with Second_Parameter_Table;
 with Parameters_Component_Types;
 with Test_Parameter_Table_Record; use Test_Parameter_Table_Record;
 with Basic_Assertions; use Basic_Assertions;
@@ -1590,5 +1591,18 @@ package body Parameters_Tests.Implementation is
       )));
       Natural_Assert.Eq (T.Data_Product_T_Recv_Sync_History.Get_Count, 6);
    end Test_Abandoned_Table_Discarded;
+
+   -- This unit test tests that a parameter table that sets its ID in its model
+   -- keeps that ID, and that a table that sets none is assigned the lowest ID that
+   -- no table has set.
+   overriding procedure Test_Table_Id_Assignment (Self : in out Instance) is
+      Ignore_Self : Instance renames Self;
+   begin
+      -- The test parameter table sets ID 1 in its model:
+      Natural_Assert.Eq (Natural (Test_Parameter_Table.Parameter_Table_Id), 1);
+      -- The second parameter table sets no ID. It sorts first by name, so it
+      -- would take ID 1 if the test parameter table had not set it:
+      Natural_Assert.Eq (Natural (Second_Parameter_Table.Parameter_Table_Id), 2);
+   end Test_Table_Id_Assignment;
 
 end Parameters_Tests.Implementation;

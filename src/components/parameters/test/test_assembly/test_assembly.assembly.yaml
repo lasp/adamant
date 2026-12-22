@@ -2,6 +2,7 @@
 description: This is an assembly for testing the Parameters component.
 with:
   - Test_Parameter_Table
+  - Second_Parameter_Table
 ########################################
 components:
 ########################################
@@ -11,6 +12,8 @@ components:
     name: Component_B
   - type: Test_Component_2
     name: Component_C
+  - type: Test_Component_2
+    name: Component_D
   - type: Parameters
     init_base:
       - "Queue_Size => 512"
@@ -19,6 +22,18 @@ components:
       - "Parameter_Table_Entries => Test_Parameter_Table.Parameter_Table_Entries'Access"
       - "Table_Id => Test_Parameter_Table.Parameter_Table_Id"
     priority: 1
+    stack_size: 5000
+    secondary_stack_size: 5000
+  # A second parameter table, which sets no ID.
+  - type: Parameters
+    name: Second_Parameters_Instance
+    init_base:
+      - "Queue_Size => 512"
+      - "Parameter_Update_T_Provide_Count => 1"
+    init:
+      - "Parameter_Table_Entries => Second_Parameter_Table.Parameter_Table_Entries'Access"
+      - "Table_Id => Second_Parameter_Table.Parameter_Table_Id"
+    priority: 2
     stack_size: 5000
     secondary_stack_size: 5000
 connections:
@@ -38,3 +53,8 @@ connections:
     to_component: Component_C
     to_connector: Parameter_Update_T_Modify
     # Leave connector 4 unconnected to test unconnected connectors.
+  - from_component: Second_Parameters_Instance
+    from_connector: Parameter_Update_T_Provide
+    from_index: 1
+    to_component: Component_D
+    to_connector: Parameter_Update_T_Modify
