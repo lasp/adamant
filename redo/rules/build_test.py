@@ -7,6 +7,7 @@ from util import redo_arg
 from util import error
 from util import shell
 from util import filesystem
+from util import skip
 from base_classes.build_rule_base import build_rule_base
 import re
 
@@ -55,6 +56,10 @@ class build_test(build_rule_base):
                 + directory
                 + "'. A test.adb must exist."
             )
+
+        # Check if the project skips this test:
+        if skip.is_skipped("test", directory):
+            return
 
         # Build files:
         redo.redo_ifchange(binary)

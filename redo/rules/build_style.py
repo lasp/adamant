@@ -4,6 +4,7 @@ from util import redo
 from util import filesystem
 from util import shell
 from util import model_loader
+from util import skip
 from base_classes.build_rule_base import build_rule_base
 import subprocess
 import sys
@@ -66,6 +67,11 @@ class build_style(build_rule_base):
         coverage_directory = os.path.join(build_directory, "coverage")
         py_directory = os.path.join(build_directory, "py")
         resolved_yaml_directory = os.path.join(style_directory, "resolved_yaml")
+
+        # Check if the project skips this directory:
+        if skip.is_skipped("style", directory):
+            return
+
         targets = []
         with redo_target_database() as db:
             try:
