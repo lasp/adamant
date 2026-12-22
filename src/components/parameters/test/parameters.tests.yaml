@@ -39,3 +39,5 @@ tests:
     description: This unit test tests a command or memory region being dropped due to a full queue.
   - name: Test_Invalid_Command
     description: This unit test exercises that an invalid command throws the appropriate event.
+  - name: Test_Table_Id_Assignment
+    description: This unit test tests that a parameter table that sets its ID in its model keeps that ID, and that a table that sets none is assigned the lowest ID that no table has set.

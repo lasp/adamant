@@ -1,0 +1,5 @@
+---
+description: This is a second parameter table in the assembly. It sets no ID, so it is assigned the lowest ID that the other table has not set.
+parameters_instance_name: Second_Parameters_Instance
+parameters:
+  - Component_D
