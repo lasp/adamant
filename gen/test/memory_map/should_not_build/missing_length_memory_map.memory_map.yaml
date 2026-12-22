@@ -1,0 +1,7 @@
+---
+description: A memory map with a byte array that has no length. The model should reject it.
+start_address: 0x2000000
+length: 1024
+items:
+  - name: First_Item
+    type: Basic_Types.Byte_Array

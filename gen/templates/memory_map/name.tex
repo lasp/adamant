@@ -11,16 +11,37 @@
 
 %- endif
 \captionof{table}{\VAR{name|e} Memory Map (0x\VAR{'%08X' % start_address} - 0x\VAR{'%08X' % (start_address + length - 1)}) : Using \VAR{last_used_address - start_address + 1} of \VAR{length} bytes}
-\begin{xltabular}{\textwidth}{ | X | X | X | c | }
+{\footnotesize
+\begin{xltabular}{\textwidth}{ | l | X | X | X | c | c | c | }
   \hline
-  \textbf{Address} & \textbf{Name} & \textbf{Type} & \textbf{Size} \\ \hline
-%- for item in items.values()
-  \texttt{\url{0x\VAR{'%08X' % item.address} - 0x\VAR{'%08X' % (item.address + item.size - 1)}}} &
-  \texttt{\url{\VAR{item.name}}} &
-  \texttt{\url{\VAR{item.type}}} &
-  \texttt{\VAR{item.size}} \\ \hline
+  \textbf{Address} & \textbf{Name} & \textbf{Type} & \textbf{Size} & \textbf{Reserved} & \textbf{Unused} & \textbf{Align} \\ \hline
+%- for span in layout
+%- if span.is_item
+  \texttt{\url{0x\VAR{'%08X' % span.start_address} - 0x\VAR{'%08X' % span.end_address}}} &
+  \texttt{\url{\VAR{span.item.name}}} &
+  \texttt{\url{\VAR{span.item.type}}} &
+%- if span.item.type_size
+  \texttt{\VAR{span.item.type_size}} &
+  \texttt{\VAR{span.item.size}} &
+  \texttt{\VAR{span.item.unused_reserved_size}} &
+%- else
+  \texttt{\url{\VAR{span.item.length}}} (compiler) &
+  \texttt{\VAR{span.item.size}} &
+  unknown &
+%- endif
+  \texttt{\VAR{span.item.alignment if span.item.alignment else alignment}} \\ \hline
+%- elif span.is_alignment_gap
+  \texttt{\url{0x\VAR{'%08X' % span.start_address} - 0x\VAR{'%08X' % span.end_address}}} &
+  \multicolumn{6}{l|}{\textit{Alignment gap of \VAR{span.size} byte\VAR{'s' if span.size != 1 else ''}, so that \VAR{span.item.name|e} starts on a multiple of \VAR{span.item.alignment if span.item.alignment else alignment} bytes.}} \\ \hline
+%- else
+  \texttt{\url{0x\VAR{'%08X' % span.start_address} - 0x\VAR{'%08X' % span.end_address}}} &
+  \multicolumn{6}{l|}{\textit{Free: \VAR{span.size} byte\VAR{'s' if span.size != 1 else ''} after the last item.}} \\ \hline
+%- endif
 %- endfor
-\end{xltabular}
+\end{xltabular}}
+\vspace{5mm} %5mm vertical space
+
+\VAR{layout_totals}
 \vspace{5mm} %5mm vertical space
 
 Item Descriptions:
